@@ -49,16 +49,16 @@ def alteration_trend_chart():
     conn = get_connection()
     # Assuming there is a 'date' column in the alterations table
     query = """
-        SELECT date, COUNT(*) as total_alterations
+        SELECT alteration_date, COUNT(*) as total_alterations
         FROM alterations
-        GROUP BY date
-        ORDER BY date
+        GROUP BY alteration_date
+        ORDER BY alteration_date
     """
     df = pd.read_sql_query(query, conn)
     conn.close()
     
     # If your date format is standard, this will plot correctly
-    fig = px.line(df, x='date', y='total_alterations', title='Alteration Trends Over Time', markers=True)
+    fig = px.line(df, x='alteration_date', y='total_alterations', title='Alteration Trends Over Time', markers=True)
     return fig
 
 def performer_workload_chart():
