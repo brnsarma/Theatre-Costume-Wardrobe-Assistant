@@ -15,12 +15,79 @@ from modules.inventory_helper import (
 )
 
 
-def process_query(
-    query,
-    memory
-):
+def process_query(query, memory):
 
-    query_lower = query.lower()
+    query_lower = query.lower().strip()
+
+    # ==================================================
+    # PENDING CONFIRMATION HANDLER (must be first)
+    # ==================================================
+
+    pending = memory.get_pending_action()
+
+    if pending:
+
+        action_type = pending["type"]
+        data = pending["data"]
+
+        if action_type == "awaiting_scene_details":
+
+            affirmative = ("yes", "y", "yeah", "yep", "sure", "ok", "okay")
+            negative = ("no", "n", "nope", "nah")
+
+            if query_lower in affirmative:
+
+                memory.clear_pending_action()
+
+                actor = data.get("actor")
+
+                rows = get_assignment(actor)
+
+                if len(rows) == 0:
+                    return (
+                        f"❌ No scene details found "
+                        f"for {actor}"
+                    )
+
+                response = (
+                    f"✅ Scene Details for "
+                    f"{actor}\n\n"
+                )
+
+                # Track unique scene + costume combinations
+                seen = set()
+
+                for row in rows:
+
+                    scene = row[2]
+                    costume = row[1]
+
+                    combo = (scene, costume)
+
+                    if combo not in seen:
+
+                        seen.add(combo)
+
+                        # Added \n\n for proper Streamlit line breaks
+                        response += (
+                            f"• {scene} "
+                            f"→ "
+                            f"{costume}\n\n"
+                        )
+
+                return response
+
+            if query_lower in negative:
+
+                memory.clear_pending_action()
+
+                return (
+                    "Okay. Let me know if you need "
+                    "anything else."
+                )
+
+            # Unrecognized reply → clear and continue normal processing
+            memory.clear_pending_action()
 
     # ==================================================
     # AVAILABILITY FOLLOW-UP
@@ -44,9 +111,7 @@ def process_query(
 
             costume = assignments[0][1]
 
-            status = get_costume_status(
-                costume
-            )
+            status = get_costume_status(costume)
 
             return (
                 f"✅ {status[0]}\n\n"
@@ -62,16 +127,12 @@ def process_query(
         )
 
         unique_costumes = list(
-            set(
-                [x[1] for x in assignments]
-            )
+            set(x[1] for x in assignments)
         )
 
         for costume in unique_costumes:
 
-            response += (
-                f"• {costume}\n"
-            )
+            response += f"• {costume}\n\n"
 
         return response
 
@@ -116,19 +177,21 @@ def process_query(
 
             if row[1] not in unique_costumes:
 
-                unique_costumes.append(
-                    row[1]
-                )
+                unique_costumes.append(row[1])
 
         for costume in unique_costumes:
 
-            response += (
-                f"• {costume}\n"
-            )
+            response += f"• {costume}\n\n"
 
         response += (
             "\nWould you like "
             "scene details?"
+        )
+
+        # Register pending action so the next "yes" works
+        memory.set_pending_action(
+            "awaiting_scene_details",
+            {"actor": actor}
         )
 
         return response
@@ -144,23 +207,15 @@ def process_query(
 
         rows = get_missing_costumes()
 
-        response = (
-            "⚠ Missing Costumes\n\n"
-        )
+        response = "⚠ Missing Costumes\n\n"
 
         unique_items = set()
 
         for row in rows:
-
-            unique_items.add(
-                row[0]
-            )
+            unique_items.add(row[0])
 
         for item in sorted(unique_items):
-
-            response += (
-                f"• {item}\n"
-            )
+            response += f"• {item}\n\n"
 
         return response
 
@@ -173,7 +228,6 @@ def process_query(
         actor = extract_actor(query)
 
         if actor is None:
-
             actor = memory.get_actor()
 
         if actor is None:
@@ -183,15 +237,11 @@ def process_query(
                 "a performer name."
             )
 
-        rows = verify_continuity(
-            actor
-        )
+        rows = verify_continuity(actor)
 
         if len(rows) == 0:
 
-            return (
-                "❌ No continuity records found."
-            )
+            return "❌ No continuity records found."
 
         response = (
             f"✅ Continuity Report "
@@ -203,7 +253,7 @@ def process_query(
             response += (
                 f"• {row[0]} "
                 f"→ "
-                f"{row[1]}\n"
+                f"{row[1]}\n\n"
             )
 
         return response
@@ -227,13 +277,9 @@ def process_query(
 
         if len(rows) == 0:
 
-            return (
-                "❌ No alteration records found."
-            )
+            return "❌ No alteration records found."
 
-        response = (
-            f"✅ Alteration History\n\n"
-        )
+        response = "✅ Alteration History\n\n"
 
         for row in rows:
 
@@ -256,13 +302,9 @@ def process_query(
 
         if len(rows) == 0:
 
-            return (
-                "✅ No costume conflicts detected."
-            )
+            return "✅ No costume conflicts detected."
 
-        response = (
-            "⚠ Conflicts Detected\n\n"
-        )
+        response = "⚠ Conflicts Detected\n\n"
 
         for row in rows:
 
@@ -272,10 +314,14 @@ def process_query(
                 f"in Scene "
                 f"{row[1]} "
                 f"assigned "
-                f"{row[2]} times\n"
+                f"{row[2]} times\n\n"
             )
 
         return response
+
+    # ==================================================
+    # FALLBACK
+    # ==================================================
 
     return (
         "I didn't understand that request.\n\n"
