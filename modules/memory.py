@@ -9,6 +9,9 @@ class ConversationMemory:
 
         self.last_assignments = []
 
+        # NEW: pending confirmation state (e.g. "Would you like scene details?")
+        self.pending_action = None
+
     def update_actor(self, actor):
         self.last_actor = actor
 
@@ -38,3 +41,19 @@ class ConversationMemory:
 
     def get_assignments(self):
         return self.last_assignments
+
+    # --------------------------------------------------
+    # PENDING ACTION (multi-turn confirmation)
+    # --------------------------------------------------
+
+    def set_pending_action(self, action_type, data):
+        self.pending_action = {
+            "type": action_type,
+            "data": data
+        }
+
+    def get_pending_action(self):
+        return self.pending_action
+
+    def clear_pending_action(self):
+        self.pending_action = None
