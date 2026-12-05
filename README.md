@@ -1,5 +1,54 @@
 # 🎭 Theatre Costume and Wardrobe Continuity Assistant
 
+## Project Purpose
+Traditional wardrobe management relies on spreadsheets and manual coordination, leading to missing costumes, continuity issues, and untracked alterations. This project introduces a Conversational AI assistant that allows users to interact with wardrobe data using natural language.
+
+## Team Ownership
+*(Replace with your actual group details)*
+- **Student 1 (Name, ID):** Conversational AI Pipeline, Intent/Entity Extraction
+- **Student 2 (Name, ID):** Database Architecture, Streamlit UI, Analytics
+- **Student 3 (Name, ID):** Testing, Documentation, Error Handling
+
+## Architecture
+The system follows a layered architecture:
+`User -> Streamlit Chat UI -> Intent Engine -> Entity Extractor -> Memory Manager -> Dialogue Manager -> SQLite Database -> Response Generator`
+
+## Prerequisites
+- Python 3.13+
+- Streamlit, Pandas, Plotly, Pytest (See `requirements.txt`)
+- SQLite3
+
+## Setup & Installation
+1. Clone the repository: `git clone <repo-url>`
+2. Create and activate a virtual environment:
+   - Windows: `python -m venv venv` then `venv\Scripts\activate`
+   - Linux/Mac: `python3 -m venv venv` then `source venv/bin/activate`
+3. Install dependencies: `pip install -r requirements.txt`
+4. Configure Environment: Copy `.env.example` to `.env` (no secrets required for local SQLite).
+
+## Run Commands
+1. Generate Data: `python database/seed_generator.py`
+2. Create Database: `python database/create_database.py`
+3. Load Data: `python database/init_db.py`
+4. Run Application: `streamlit run app.py`
+
+## Expected Input/Output
+- **Input:** "Show assignments for Emma Johnson"
+- **Output:** "✅ Assignments for Emma Johnson\n\n• Royal Velvet Gown\n\n• Queen's Diamond Tiara\n\nWould you like scene details?"
+- **Input:** "yes"
+- **Output:** "✅ Scene Details for Emma Johnson\n\n• Act I - Royal Court → Royal Velvet Gown\n\n• Act II - Royal Chambers → Royal Velvet Gown"
+
+## Tests
+Run the automated test suite:
+`python -m pytest`
+*Expected Output: 10 passed*
+
+## Limitations
+- Rule-based intent recognition (exact keyword matching).
+- Session-only memory (context resets on page refresh).
+- Local SQLite database (not designed for multi-user concurrent cloud deployment).
+
+
 A Conversational AI system designed to support theatre costume designers, wardrobe managers, costume assistants, stage managers, and production teams through natural language interaction.
 
 The assistant enables users to ask wardrobe-related questions, retrieve costume information, verify continuity, track alterations, detect conflicts, and monitor inventory through an intelligent conversational interface.
