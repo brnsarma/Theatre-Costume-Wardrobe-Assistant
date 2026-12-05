@@ -1,0 +1,287 @@
+from modules.intent import detect_intent
+from modules.assignment import get_assignment
+from modules.inventory import get_missing_costumes
+from modules.continuity import verify_continuity
+from modules.conflict import detect_conflicts
+from modules.alteration import get_alterations
+
+from modules.entity_extractor import (
+    extract_actor,
+    extract_costume
+)
+
+from modules.inventory_helper import (
+    get_costume_status
+)
+
+
+def process_query(
+    query,
+    memory
+):
+
+    query_lower = query.lower()
+
+    # ==================================================
+    # AVAILABILITY FOLLOW-UP
+    # ==================================================
+
+    if (
+        "is it available" in query_lower
+        or query_lower == "available"
+    ):
+
+        assignments = memory.get_assignments()
+
+        if len(assignments) == 0:
+
+            return (
+                "⚠ I don't know which costume "
+                "you are referring to."
+            )
+
+        if len(assignments) == 1:
+
+            costume = assignments[0][1]
+
+            status = get_costume_status(
+                costume
+            )
+
+            return (
+                f"✅ {status[0]}\n\n"
+                f"Status: {status[1]}\n"
+                f"Location: {status[2]}"
+            )
+
+        response = (
+            "⚠ Multiple costumes were "
+            "found previously.\n\n"
+            "Which costume would you like "
+            "me to check?\n\n"
+        )
+
+        unique_costumes = list(
+            set(
+                [x[1] for x in assignments]
+            )
+        )
+
+        for costume in unique_costumes:
+
+            response += (
+                f"• {costume}\n"
+            )
+
+        return response
+
+    # ==================================================
+    # ASSIGNMENT
+    # ==================================================
+
+    intent = detect_intent(query)
+
+    if intent == "assignment":
+
+        actor = extract_actor(query)
+
+        if actor is None:
+
+            return (
+                "⚠ Please specify "
+                "a performer name."
+            )
+
+        memory.update_actor(actor)
+
+        rows = get_assignment(actor)
+
+        if len(rows) == 0:
+
+            return (
+                f"❌ No assignments found "
+                f"for {actor}"
+            )
+
+        memory.update_assignments(rows)
+
+        response = (
+            f"✅ Assignments for "
+            f"{actor}\n\n"
+        )
+
+        unique_costumes = []
+
+        for row in rows:
+
+            if row[1] not in unique_costumes:
+
+                unique_costumes.append(
+                    row[1]
+                )
+
+        for costume in unique_costumes:
+
+            response += (
+                f"• {costume}\n"
+            )
+
+        response += (
+            "\nWould you like "
+            "scene details?"
+        )
+
+        return response
+
+    # ==================================================
+    # INVENTORY
+    # ==================================================
+
+    if (
+        "missing costume" in query_lower
+        or "missing costumes" in query_lower
+    ):
+
+        rows = get_missing_costumes()
+
+        response = (
+            "⚠ Missing Costumes\n\n"
+        )
+
+        unique_items = set()
+
+        for row in rows:
+
+            unique_items.add(
+                row[0]
+            )
+
+        for item in sorted(unique_items):
+
+            response += (
+                f"• {item}\n"
+            )
+
+        return response
+
+    # ==================================================
+    # CONTINUITY
+    # ==================================================
+
+    if intent == "continuity":
+
+        actor = extract_actor(query)
+
+        if actor is None:
+
+            actor = memory.get_actor()
+
+        if actor is None:
+
+            return (
+                "⚠ Please specify "
+                "a performer name."
+            )
+
+        rows = verify_continuity(
+            actor
+        )
+
+        if len(rows) == 0:
+
+            return (
+                "❌ No continuity records found."
+            )
+
+        response = (
+            f"✅ Continuity Report "
+            f"for {actor}\n\n"
+        )
+
+        for row in rows:
+
+            response += (
+                f"• {row[0]} "
+                f"→ "
+                f"{row[1]}\n"
+            )
+
+        return response
+
+    # ==================================================
+    # ALTERATION
+    # ==================================================
+
+    if intent == "alteration":
+
+        costume = extract_costume(query)
+
+        if costume is None:
+
+            return (
+                "⚠ Please specify "
+                "a costume name."
+            )
+
+        rows = get_alterations(costume)
+
+        if len(rows) == 0:
+
+            return (
+                "❌ No alteration records found."
+            )
+
+        response = (
+            f"✅ Alteration History\n\n"
+        )
+
+        for row in rows:
+
+            response += (
+                f"Date: {row[0]}\n"
+                f"Tailor: {row[1]}\n"
+                f"Type: {row[2]}\n"
+                f"Notes: {row[3]}\n\n"
+            )
+
+        return response
+
+    # ==================================================
+    # CONFLICTS
+    # ==================================================
+
+    if intent == "conflict":
+
+        rows = detect_conflicts()
+
+        if len(rows) == 0:
+
+            return (
+                "✅ No costume conflicts detected."
+            )
+
+        response = (
+            "⚠ Conflicts Detected\n\n"
+        )
+
+        for row in rows:
+
+            response += (
+                f"Costume "
+                f"{row[0]} "
+                f"in Scene "
+                f"{row[1]} "
+                f"assigned "
+                f"{row[2]} times\n"
+            )
+
+        return response
+
+    return (
+        "I didn't understand that request.\n\n"
+        "Examples:\n"
+        "• Show assignments for Emma Johnson\n"
+        "• Show missing costumes\n"
+        "• Check continuity for Emma Johnson\n"
+        "• Show alterations for Royal Velvet Gown"
+    )

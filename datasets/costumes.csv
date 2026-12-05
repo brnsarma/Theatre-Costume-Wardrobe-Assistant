@@ -1,0 +1,21 @@
+costume_id,costume_name,category,size,color,status,storage_location,estimated_value
+1,Royal Velvet Gown,Gown,M,Red,Available,Wardrobe Room 1,1616
+2,Queen's Diamond Tiara,Accessory,XL,White,Available,Wardrobe Room 3,719
+3,King's Ceremonial Robe,Robe,S,Black,Missing,Wardrobe Room 2,846
+4,Royal Court Cape,Cape,L,Black,Available,Wardrobe Room 2,359
+5,Black Battle Armor,Armor,S,Green,Available,Wardrobe Room 2,1885
+6,Silver Knight Uniform,Uniform,L,Gold,Repair,Wardrobe Room 1,1644
+7,Wizard Robe of Arcania,Robe,XL,Blue,Available,Wardrobe Room 1,1280
+8,Golden Crown,Accessory,L,Silver,Available,Wardrobe Room 1,1592
+9,Crimson Noble Dress,Gown,S,Red,Missing,Wardrobe Room 1,1733
+10,Royal Messenger Uniform,Uniform,L,Blue,Repair,Wardrobe Room 1,1924
+11,Village Elder Cloak,Cape,S,Green,Available,Wardrobe Room 2,1451
+12,Battlefield Commander Armor,Armor,L,Black,Available,Wardrobe Room 2,579
+13,Golden Festival Outfit,Gown,L,Blue,Available,Wardrobe Room 3,500
+14,Traveler's Cloak,Cape,M,Black,Available,Wardrobe Room 2,702
+15,Ceremonial Guard Uniform,Uniform,M,Silver,Repair,Wardrobe Room 1,619
+16,Emerald Court Robe,Robe,S,Silver,Available,Wardrobe Room 2,285
+17,Knight Tournament Armor,Armor,M,Silver,Available,Wardrobe Room 3,1172
+18,Dark Forest Cape,Cape,XL,Purple,Available,Wardrobe Room 2,435
+19,Ceremonial Boots,Accessory,M,Gold,Missing,Wardrobe Room 3,1027
+20,Royal Silk Jacket,Jacket,XL,Silver,Available,Wardrobe Room 1,1193

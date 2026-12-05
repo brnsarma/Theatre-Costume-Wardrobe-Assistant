@@ -1,0 +1,511 @@
+# 🎭 Theatre Costume and Wardrobe Continuity Assistant
+
+A Conversational AI system designed to support theatre costume designers, wardrobe managers, costume assistants, stage managers, and production teams through natural language interaction.
+
+The assistant enables users to ask wardrobe-related questions, retrieve costume information, verify continuity, track alterations, detect conflicts, and monitor inventory through an intelligent conversational interface.
+
+---
+
+# 📌 Project Overview
+
+Traditional wardrobe management typically relies on spreadsheets, notebooks, and manual coordination, which can lead to:
+
+- Missing costumes
+- Continuity issues
+- Double assignments
+- Untracked alterations
+- Delays during production
+
+This project introduces a Conversational AI assistant that allows users to interact with wardrobe data using natural language.
+
+Example:
+
+```text
+User:
+Show assignments for Emma Johnson
+
+Assistant:
+✅ Assignments for Emma Johnson
+
+• Royal Velvet Gown
+• Queen's Diamond Tiara
+```
+
+---
+
+# 🤖 Conversational AI Features
+
+The system is designed around a conversational workflow.
+
+## Intent Recognition
+
+Understands user requests such as:
+
+```text
+Show assignments for Emma Johnson
+
+Show missing costumes
+
+Check continuity for Queen Eleanor
+
+Show alterations for Royal Velvet Gown
+
+Check costume conflicts
+```
+
+---
+
+## Entity Extraction
+
+Extracts important entities from natural language.
+
+Example:
+
+```text
+Show assignments for Emma Johnson
+```
+
+Extracted:
+
+```text
+Performer:
+Emma Johnson
+```
+
+---
+
+## Context Memory
+
+Supports multi-turn conversations.
+
+Example:
+
+```text
+User:
+Show assignments for Emma Johnson
+
+Assistant:
+Royal Velvet Gown
+Queen's Diamond Tiara
+
+User:
+Is it available?
+```
+
+Assistant remembers the previous conversation context.
+
+---
+
+## Clarification Questions
+
+Requests additional information when needed.
+
+Example:
+
+```text
+User:
+Show assignments
+
+Assistant:
+Please specify a performer name.
+```
+
+---
+
+## Graceful Error Recovery
+
+Handles incomplete or invalid requests.
+
+Example:
+
+```text
+User:
+Show assignments for Actor999
+
+Assistant:
+No assignments found for Actor999.
+```
+
+---
+
+# 🎯 Core Features
+
+## Conversational Assistant
+
+- Natural language interaction
+- Intent recognition
+- Entity extraction
+- Context memory
+- Clarification handling
+- Multi-turn conversations
+
+---
+
+## Assignment Management
+
+- Performer assignments
+- Costume-to-scene mapping
+- Wardrobe lookup
+
+---
+
+## Inventory Management
+
+- Available costumes
+- Missing costumes
+- Repair tracking
+- Storage locations
+
+---
+
+## Continuity Verification
+
+- Scene continuity analysis
+- Costume consistency checking
+- Production readiness support
+
+---
+
+## Alteration Tracking
+
+- Tailoring history
+- Repair records
+- Modification tracking
+
+---
+
+## Conflict Detection
+
+- Duplicate assignments
+- Resource conflicts
+- Scheduling issues
+
+---
+
+## Analytics Dashboard
+
+Interactive visualizations using Plotly:
+
+- Costume status distribution
+- Assignment statistics
+- Performer workload
+- Alteration trends
+- Costume category analysis
+
+---
+
+# 🏗️ System Architecture
+
+```mermaid
+flowchart LR
+
+User
+
+ChatUI
+
+Intent
+
+Entity
+
+Memory
+
+Dialogue
+
+Database
+
+Response
+
+User --> ChatUI
+
+ChatUI --> Intent
+
+Intent --> Entity
+
+Entity --> Memory
+
+Memory --> Dialogue
+
+Dialogue --> Database
+
+Database --> Response
+
+Response --> ChatUI
+
+ChatUI --> User
+```
+
+---
+
+# 🛠️ Technology Stack
+
+| Layer | Technology |
+|---------|----------|
+| User Interface | Streamlit |
+| Conversational Layer | Python |
+| Database | SQLite |
+| Data Processing | Pandas |
+| Visualization | Plotly |
+| Testing | Pytest |
+| Context Memory | Streamlit Session State |
+
+---
+
+# 📁 Project Structure
+
+```text
+Theatre-Costume-Wardrobe-Assistant/
+
+├── app.py
+├── requirements.txt
+
+├── database/
+│   ├── schema.sql
+│   ├── create_database.py
+│   ├── seed_generator.py
+│   ├── init_db.py
+│   └── wardrobe.db
+
+├── datasets/
+
+├── modules/
+│   ├── intent.py
+│   ├── entity_extractor.py
+│   ├── memory.py
+│   ├── dialogue_manager.py
+│   ├── response_generator.py
+│   ├── assignment.py
+│   ├── inventory.py
+│   ├── continuity.py
+│   ├── conflict.py
+│   ├── alteration.py
+│   └── analytics.py
+
+├── pages/
+│   ├── 0_Wardrobe_Assistant_Chat.py
+│   ├── 1_Assignments.py
+│   ├── 2_Inventory.py
+│   ├── 3_Continuity.py
+│   ├── 4_Conflicts.py
+│   ├── 5_Alterations.py
+│   └── 6_Analytics.py
+
+├── tests/
+
+└── docs/
+```
+
+---
+
+# 📚 Documentation
+
+| Document | Description |
+|-----------|-------------|
+| docs/D1_Problem_Definition.md | Problem statement, objectives, requirements, and conversational use cases |
+| docs/D2_Architecture_And_Design.md | Architecture, dialogue manager, memory system, Mermaid diagrams, and design decisions |
+| docs/D3_Working_Implementation.md | Database setup, implementation details, Streamlit UI, conversational pipeline, and analytics |
+| docs/D4_Testing_And_Limitations.md | Test results, conversational evaluation, transcripts, limitations, and future enhancements |
+
+---
+
+# 🚀 Installation
+
+## Create Virtual Environment
+
+### Windows
+
+```bash
+python -m venv venv
+
+venv\Scripts\activate
+```
+
+### Linux / macOS
+
+```bash
+python3 -m venv venv
+
+source venv/bin/activate
+```
+
+---
+
+## Install Dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+---
+
+# 🗄️ Generate Data and Initialize Database
+
+## Generate Theatre Dataset
+
+```bash
+python database/seed_generator.py
+```
+
+## Create Database Schema
+
+```bash
+python database/create_database.py
+```
+
+## Load Data
+
+```bash
+python database/init_db.py
+```
+
+---
+
+# ▶️ Run Application
+
+```bash
+streamlit run app.py
+```
+
+Application opens at:
+
+```text
+http://localhost:8501
+```
+
+---
+
+# 🧪 Run Test Suite
+
+```bash
+python -m pytest
+```
+
+Expected Output:
+
+```text
+====================
+
+10 passed
+
+====================
+```
+
+---
+
+# 💬 Sample Conversations
+
+## Assignment Retrieval
+
+```text
+User:
+Show assignments for Emma Johnson
+
+Assistant:
+✅ Assignments for Emma Johnson
+
+• Royal Velvet Gown
+• Queen's Diamond Tiara
+```
+
+---
+
+## Continuity Verification
+
+```text
+User:
+Check continuity for Emma Johnson
+
+Assistant:
+✅ Continuity Report
+
+Act I - Royal Court
+→ Royal Velvet Gown
+
+Act II - Royal Chambers
+→ Royal Velvet Gown
+```
+
+---
+
+## Multi-Turn Context
+
+```text
+User:
+Show assignments for Emma Johnson
+
+Assistant:
+Royal Velvet Gown
+Queen's Diamond Tiara
+
+User:
+Is it available?
+
+Assistant:
+Which costume would you like me to check?
+```
+
+---
+
+# ✅ Features Implemented
+
+| Feature | Status |
+|----------|-----------|
+| Intent Recognition | ✅ |
+| Entity Extraction | ✅ |
+| Dialogue Management | ✅ |
+| Context Memory | ✅ |
+| Clarification Questions | ✅ |
+| Multi-turn Conversations | ✅ |
+| Assignment Retrieval | ✅ |
+| Inventory Monitoring | ✅ |
+| Continuity Verification | ✅ |
+| Conflict Detection | ✅ |
+| Alteration Tracking | ✅ |
+| Plotly Analytics | ✅ |
+| Automated Testing | ✅ |
+
+---
+
+# ⚠ Current Limitations
+
+- Rule-based intent recognition
+- Exact entity matching
+- Session-only memory
+- SQLite-based deployment
+- No voice interaction
+- No image-based costume recognition
+
+---
+
+# 🔮 Future Enhancements
+
+- spaCy-based NLP
+- LLM-powered dialogue manager
+- Fuzzy entity matching
+- Voice assistant
+- Costume image recognition using DeepFashion2
+- Cloud deployment
+- Authentication and role management
+- PostgreSQL backend
+
+---
+
+# 👨‍🎓 Academic Project
+
+**Project Title:** Theatre Costume and Wardrobe Continuity Assistant
+
+**Category:** Conversational AI System Design and Core Implementation
+
+**Focus Areas:**
+
+- Intent Recognition
+- Entity Extraction
+- Context Management
+- Dialogue Management
+- Retrieval-Augmented Responses
+- Conversational User Experience
+
+---
+
+# 📜 License
+
+This project is intended for educational and academic use.

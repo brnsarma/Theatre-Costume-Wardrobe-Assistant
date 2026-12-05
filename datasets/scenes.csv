@@ -1,0 +1,11 @@
+scene_id,act_number,scene_name,duration_minutes,quick_change_required
+1,1,Act I - Royal Court,15,Yes
+2,1,Act I - Kingdom Gate,20,Yes
+3,1,Act I - Village Square,9,Yes
+4,2,Act II - Secret Council,18,Yes
+5,2,Act II - Royal Chambers,20,No
+6,2,Act II - Dark Forest,17,Yes
+7,3,Act III - Battlefield,14,No
+8,3,Act III - Castle Courtyard,17,No
+9,3,Act III - Victory Celebration,16,No
+10,4,Finale - Coronation Ceremony,16,Yes
