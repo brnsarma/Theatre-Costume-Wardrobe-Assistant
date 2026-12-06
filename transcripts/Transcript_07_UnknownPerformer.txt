@@ -1,0 +1,7 @@
+# Transcript 07 - Negative: Unknown Performer
+
+User: Show assignments for Actor999
+
+Assistant: ❌ No assignments found for Actor999
+
+Result: PASS — An unknown performer receives a clear not-found response.

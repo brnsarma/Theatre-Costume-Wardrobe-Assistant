@@ -1,0 +1,7 @@
+# Transcript 06 - Negative: Missing Performer
+
+User: Show assignments
+
+Assistant: ⚠ Please specify a performer name.
+
+Result: PASS — The system requests a missing performer entity rather than querying ambiguously.

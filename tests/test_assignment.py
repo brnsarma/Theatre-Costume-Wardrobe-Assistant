@@ -2,10 +2,11 @@ from modules.assignment import (
     get_assignment
 )
 
+
 def test_actor_exists():
 
     result = get_assignment(
-        "Actor_1"
+        "Emma Johnson"
     )
 
     assert len(result) > 0

@@ -1,7 +1,7 @@
 from modules.intent import detect_intent
 from modules.assignment import get_assignment
 from modules.inventory import get_missing_costumes
-from modules.continuity import verify_continuity
+from modules.continuity import resolve_performer, get_continuity_by_performer, verify_continuity
 from modules.conflict import detect_conflicts
 from modules.alteration import get_alterations
 
@@ -224,37 +224,61 @@ def process_query(query, memory):
     # ==================================================
 
     if intent == "continuity":
+        resolution = resolve_performer(query)
 
-        actor = extract_actor(query)
+        if resolution["status"] == "missing":
+            actor_name = memory.get_actor()
+            if actor_name:
+                resolution = resolve_performer(actor_name)
+            else:
+                return (
+                    "⚠ Which performer or character should I check? "
+                    "Please provide a name or role."
+                )
 
-        if actor is None:
-            actor = memory.get_actor()
-
-        if actor is None:
-
+        if resolution["status"] == "ambiguous":
+            choices = ", ".join(
+                f"{item['performer_name']} ({item['role_name']})"
+                for item in resolution["candidates"]
+            )
             return (
-                "⚠ Please specify "
-                "a performer name."
+                f"⚠ I found more than one match: {choices}. "
+                "Please specify the performer's full name."
             )
 
-        rows = verify_continuity(actor)
+        if resolution["status"] == "not_found":
+            return (
+                "❌ I couldn't find a performer or character matching that "
+                "name. Please check the spelling or choose a listed performer."
+            )
 
-        if len(rows) == 0:
+        performer = resolution["performer"]
+        actor_name = performer["performer_name"]
+        memory.update_actor(actor_name)
+        rows = get_continuity_by_performer(performer["performer_id"])
 
-            return "❌ No continuity records found."
+        if not rows:
+            return f"❌ No costume assignments found for {actor_name}."
 
-        response = (
-            f"✅ Continuity Report "
-            f"for {actor}\n\n"
-        )
+        response = f"✅ Continuity Report for {actor_name}\n\n"
+        for scene, costume, status in rows:
+            response += f"• {scene} → {costume} (inventory: {status})\n\n"
 
-        for row in rows:
-
+        distinct_costumes = {row[1] for row in rows}
+        if len(distinct_costumes) > 1:
             response += (
-                f"• {row[0]} "
-                f"→ "
-                f"{row[1]}\n\n"
+                f"ℹ {len(distinct_costumes)} different costumes are assigned. "
+                "Review the changes against the script; a costume change is not "
+                "automatically a continuity error.\n\n"
             )
+
+        unavailable = [row for row in rows if (row[2] or "Unknown").casefold() != "available"]
+        if unavailable:
+            response += "⚠ Assigned costumes not marked Available:\n"
+            for scene, costume, status in unavailable:
+                response += f"• {scene}: {costume} — {status or 'Unknown'}\n"
+        else:
+            response += "✅ All assigned costumes are marked Available in inventory."
 
         return response
 

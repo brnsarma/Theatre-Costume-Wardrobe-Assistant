@@ -1,0 +1,21 @@
+# Transcript 05 - Multi-turn Conversation
+
+User: Show assignments for Emma Johnson
+
+Assistant: ✅ Assignments for Emma Johnson
+
+• Royal Velvet Gown
+
+• Queen's Diamond Tiara
+
+Would you like scene details?
+
+User: yes
+
+Assistant: ✅ Scene Details for Emma Johnson
+
+• Act I - Royal Court → Royal Velvet Gown
+
+• Act II - Royal Chambers → Royal Velvet Gown
+
+Result: PASS — Pending confirmation state is retained and executed across turns.
