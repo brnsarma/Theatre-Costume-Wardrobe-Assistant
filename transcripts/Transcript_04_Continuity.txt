@@ -1,0 +1,11 @@
+# Transcript 04 - Continuity Verification
+
+User: Check continuity for Emma Johnson
+
+Assistant: ✅ Continuity Report for Emma Johnson
+
+• Act I - Royal Court → Royal Velvet Gown
+
+• Act II - Royal Chambers → Royal Velvet Gown
+
+Result: PASS — Scene and costume continuity is returned in scene order.

@@ -1,0 +1,11 @@
+# Transcript 02 - Missing Inventory
+
+User: Show missing costumes
+
+Assistant: ⚠ Missing Costumes
+
+• Royal Court Cape
+
+• Black Battle Armor
+
+Result: PASS — Missing costume records are retrieved and deduplicated.

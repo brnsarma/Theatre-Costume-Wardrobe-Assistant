@@ -1,0 +1,9 @@
+# Test report placeholder
+
+Run the final suite and replace this file with the exact output:
+
+```bash
+python -m pytest -v
+```
+
+Evidence in this file should include the command, test environment, collected test count, pass count, fail count and repository commit used.

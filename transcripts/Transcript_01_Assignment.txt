@@ -1,0 +1,13 @@
+# Transcript 01 - Assignment Retrieval
+
+User: Show assignments for Emma Johnson
+
+Assistant: ✅ Assignments for Emma Johnson
+
+• Royal Velvet Gown
+
+• Queen's Diamond Tiara
+
+Would you like scene details?
+
+Result: PASS — Assignment retrieval and follow-up state are demonstrated.

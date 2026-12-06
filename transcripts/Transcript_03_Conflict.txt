@@ -1,0 +1,13 @@
+# Transcript 03 - Conflict Detection
+
+User: Check costume conflicts
+
+Assistant: ✅ No costume conflicts detected.
+
+Alternative result for a conflict dataset:
+
+⚠ Conflicts Detected
+
+• Costume 2 in Scene 1 assigned 2 times
+
+Result: PASS — Conflict detection uses assignment grouping.
