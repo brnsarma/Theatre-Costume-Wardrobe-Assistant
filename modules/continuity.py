@@ -1,6 +1,21 @@
-"""Database queries used by the continuity checker."""
+"""Database queries and name resolution for continuity checks."""
+
+import re
 
 from modules.database import get_connection
+
+
+_REQUEST_WORDS = {
+    "a", "about", "across", "and", "check", "continuity", "costume",
+    "costumes", "for", "in", "is", "me", "of", "performer",
+    "performers", "please", "scene", "scenes", "show", "the", "to",
+    "verify", "what", "who", "with",
+}
+
+
+def _normalize(value):
+    """Normalize text for case- and punctuation-insensitive matching."""
+    return " ".join(re.findall(r"[a-z0-9]+", (value or "").casefold()))
 
 
 def get_performers():
@@ -28,6 +43,58 @@ def get_performers():
         ]
     finally:
         conn.close()
+
+
+def resolve_performer(query):
+    """Resolve a performer or character/role mentioned in a query.
+
+    Returns a mapping with status ``found``, ``ambiguous``, ``missing``, or
+    ``not_found``. Ambiguous partial names return candidate performer records
+    rather than silently selecting one.
+    """
+    normalized_query = _normalize(query)
+    if not normalized_query:
+        return {"status": "missing", "performer": None, "candidates": []}
+
+    performers = get_performers()
+    matched = []
+
+    # Prefer complete performer or role names when they occur as a phrase.
+    for performer in performers:
+        aliases = (performer["performer_name"], performer["role_name"])
+        if any(
+            re.search(
+                rf"(?:^| ){re.escape(_normalize(alias))}(?:$| )",
+                normalized_query,
+            )
+            for alias in aliases
+            if _normalize(alias)
+        ):
+            matched.append(performer)
+
+    # If no full alias is present, accept distinctive name/role tokens. Shared
+    # tokens produce a clarification instead of an arbitrary match.
+    if not matched:
+        query_tokens = {
+            token
+            for token in normalized_query.split()
+            if token not in _REQUEST_WORDS and len(token) > 1
+        }
+        if not query_tokens:
+            return {"status": "missing", "performer": None, "candidates": []}
+
+        for performer in performers:
+            alias_tokens = set()
+            for alias in (performer["performer_name"], performer["role_name"]):
+                alias_tokens.update(_normalize(alias).split())
+            if query_tokens & alias_tokens:
+                matched.append(performer)
+
+    if not matched:
+        return {"status": "not_found", "performer": None, "candidates": []}
+    if len(matched) > 1:
+        return {"status": "ambiguous", "performer": None, "candidates": matched}
+    return {"status": "found", "performer": matched[0], "candidates": []}
 
 
 def get_continuity_by_performer(performer_id):
