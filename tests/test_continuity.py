@@ -8,7 +8,7 @@ from modules.memory import ConversationMemory
 
 
 @pytest.fixture
- def continuity_db(tmp_path, monkeypatch):
+def continuity_db(tmp_path, monkeypatch):
     db_path = tmp_path / "continuity-test.db"
     conn = sqlite3.connect(db_path)
     conn.executescript(
@@ -60,10 +60,12 @@ def test_resolves_full_name_case_insensitively(continuity_db):
     assert result["performer"]["performer_name"] == "Emma Johnson"
 
 
-def test_resolves_partial_name_and_role_name(continuity_db):
-    partial = continuity.resolve_performer("check continuity for Emma")
+def test_resolves_unique_partial_name_and_role_name(continuity_db):
+    partial = continuity.resolve_performer("check continuity for Johnson")
     role = continuity.resolve_performer("check continuity for Queen Eleanor")
+    assert partial["status"] == "found"
     assert partial["performer"]["performer_name"] == "Emma Johnson"
+    assert role["status"] == "found"
     assert role["performer"]["performer_name"] == "Emma Johnson"
 
 
