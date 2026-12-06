@@ -41,7 +41,7 @@ The system follows a layered architecture:
 ## Tests
 Run the automated test suite:
 `python -m pytest`
-*Expected Output: 10 passed*
+*Expected Output: 16 passed*
 
 ## Limitations
 - Rule-based intent recognition (exact keyword matching).
