@@ -14,53 +14,63 @@ st.write(
 try:
     performers = get_performers()
     if not performers:
-        st.warning("No performers are available. Initialize the database first.")
+        st.warning("No performers are in the database. Please initialize the database.")
     else:
-        options = [None] + performers
-        selected = st.selectbox(
+        performer_labels = {
+            performer["performer_id"]: (
+                f"{performer['performer_name']} — {performer['role_name']}"
+            )
+            for performer in performers
+        }
+        st.caption(f"Loaded {len(performers)} performers from the database.")
+
+        selected_id = st.selectbox(
             "Select a performer or character/role",
-            options,
-            format_func=lambda item: (
-                "Choose a performer..." if item is None
-                else f"{item['performer_name']} — {item['role_name']}"
-            ),
+            options=list(performer_labels),
+            format_func=lambda performer_id: performer_labels[performer_id],
+            index=None,
+            placeholder="Choose a performer...",
         )
 
-        if selected is not None:
-            rows = get_continuity_by_performer(selected["performer_id"])
+        if selected_id is not None:
+            selected_name = next(
+                performer["performer_name"]
+                for performer in performers
+                if performer["performer_id"] == selected_id
+            )
+            rows = get_continuity_by_performer(selected_id)
+
             if not rows:
-                st.warning(
-                    f"No costume assignments found for {selected['performer_name']}."
-                )
+                st.warning(f"No costume assignments found for {selected_name}.")
             else:
-                records = [
-                    {"Scene": scene, "Costume": costume, "Inventory status": status}
-                    for scene, costume, status in rows
-                ]
-                st.dataframe(records, use_container_width=True, hide_index=True)
+                st.dataframe(
+                    [
+                        {"Scene": scene, "Costume": costume, "Inventory status": status}
+                        for scene, costume, status in rows
+                    ],
+                    use_container_width=True,
+                    hide_index=True,
+                )
 
                 distinct_costumes = {row[1] for row in rows}
-                unavailable = [
-                    row for row in rows if (row[2] or "Unknown").casefold() != "available"
-                ]
-
                 if len(distinct_costumes) == 1:
                     st.success(
-                        f"Same costume assigned across the listed scenes: "
+                        "Same costume assigned across the listed scenes: "
                         f"{next(iter(distinct_costumes))}."
                     )
                 else:
                     st.info(
                         f"{len(distinct_costumes)} different costumes appear in these "
-                        "assignments. Review the changes against the script/continuity "
-                        "plan; changes are not automatically errors."
+                        "assignments. Review them against the script; a costume "
+                        "change is not automatically a continuity error."
                     )
 
+                unavailable = [
+                    row for row in rows
+                    if (row[2] or "Unknown").casefold() != "available"
+                ]
                 if unavailable:
-                    st.error(
-                        "⚠ Some assigned costumes are not marked Available. "
-                        "Resolve these before relying on the assignments:"
-                    )
+                    st.warning("Some assigned costumes are not marked Available:")
                     for scene, costume, status in unavailable:
                         st.write(f"• {scene}: {costume} — {status or 'Unknown'}")
                 else:
