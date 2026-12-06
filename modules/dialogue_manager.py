@@ -1,5 +1,5 @@
 from modules.intent import detect_intent
-from modules.assignment import get_assignment
+from modules.assignment import resolve_performer, get_assignments_by_performer, get_assignment
 from modules.inventory import get_missing_costumes
 from modules.continuity import resolve_performer, get_continuity_by_performer, verify_continuity
 from modules.conflict import detect_conflicts
