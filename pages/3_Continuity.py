@@ -1,59 +1,69 @@
-import streamlit as st
-import pandas as pd
 import sqlite3
-import os
+
+import streamlit as st
+
+from modules.continuity import get_continuity_by_performer, get_performers
+
 
 st.title("🔄 Continuity Checker")
+st.write(
+    "Review each performer's costume assignments by scene. Costume changes "
+    "are shown for review; a change is not automatically a continuity error."
+)
 
-actor = st.text_input("Performer Name")
+try:
+    performers = get_performers()
+    if not performers:
+        st.warning("No performers are available. Initialize the database first.")
+    else:
+        options = [None] + performers
+        selected = st.selectbox(
+            "Select a performer or character/role",
+            options,
+            format_func=lambda item: (
+                "Choose a performer..." if item is None
+                else f"{item['performer_name']} — {item['role_name']}"
+            ),
+        )
 
-if actor:
-    # 1. Safely locate the database
-    BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    DB_PATH = os.path.join(BASE_DIR, "database", "wardrobe.db")
-
-    try:
-        conn = sqlite3.connect(DB_PATH)
-
-        # Added COLLATE NOCASE for case-insensitive search
-        query = """
-        SELECT 
-            s.scene_name,
-            c.costume_name
-        FROM assignments a
-        JOIN performers p ON p.performer_id = a.performer_id
-        JOIN costumes c ON c.costume_id = a.costume_id
-        JOIN scenes s ON s.scene_id = a.scene_id
-        WHERE p.performer_name = ? COLLATE NOCASE
-        ORDER BY s.scene_id
-        """
-
-        df = pd.read_sql_query(query, conn, params=[actor.strip()])
-
-        # 2. Handle the case where the actor has no assignments
-        if df.empty:
-            st.warning(f"⚠ No records found for performer: {actor}")
-        else:
-            # Rename columns for better UI display
-            df.columns = ["Scene", "Costume"]
-            st.dataframe(df, use_container_width=True)
-
-            # 3. Check continuity
-            unique_costumes = df["Costume"].unique()
-            
-            if len(unique_costumes) == 1:
-                st.success(f"✅ Continuity Maintained: {actor} wears the same costume ({unique_costumes[0]}) throughout.")
+        if selected is not None:
+            rows = get_continuity_by_performer(selected["performer_id"])
+            if not rows:
+                st.warning(
+                    f"No costume assignments found for {selected['performer_name']}."
+                )
             else:
-                st.warning(f"⚠ Potential Continuity Change Found: {actor} wears {len(unique_costumes)} different costumes.")
-                
-                # Optional: Show exactly which costumes changed
-                with st.expander("See Costume Changes"):
-                    for costume in unique_costumes:
-                        st.write(f"- {costume}")
+                records = [
+                    {"Scene": scene, "Costume": costume, "Inventory status": status}
+                    for scene, costume, status in rows
+                ]
+                st.dataframe(records, use_container_width=True, hide_index=True)
 
-    except sqlite3.Error as e:
-        st.error(f"Database error: {e}")
+                distinct_costumes = {row[1] for row in rows}
+                unavailable = [
+                    row for row in rows if (row[2] or "Unknown").casefold() != "available"
+                ]
 
-    finally:
-        if 'conn' in locals():
-            conn.close()
+                if len(distinct_costumes) == 1:
+                    st.success(
+                        f"Same costume assigned across the listed scenes: "
+                        f"{next(iter(distinct_costumes))}."
+                    )
+                else:
+                    st.info(
+                        f"{len(distinct_costumes)} different costumes appear in these "
+                        "assignments. Review the changes against the script/continuity "
+                        "plan; changes are not automatically errors."
+                    )
+
+                if unavailable:
+                    st.error(
+                        "⚠ Some assigned costumes are not marked Available. "
+                        "Resolve these before relying on the assignments:"
+                    )
+                    for scene, costume, status in unavailable:
+                        st.write(f"• {scene}: {costume} — {status or 'Unknown'}")
+                else:
+                    st.success("All assigned costumes are marked Available in inventory.")
+except (sqlite3.Error, OSError) as exc:
+    st.error(f"Could not load continuity data: {exc}")
