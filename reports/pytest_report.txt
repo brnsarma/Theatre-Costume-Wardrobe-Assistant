@@ -1,9 +1,37 @@
-# Test report placeholder
+$ git log -1
+commit cad02707f4c9bb2314880e06770d6f85bca83042 (HEAD -> fouzan-continuity, origin/fouzan-continuity)
+Author: Fouzan Ashraf <112222495+fouzan-ashraf@users.noreply.github.com>
+Date:   Sun Dec 6 12:29:31 2026 -0500
 
-Run the final suite and replace this file with the exact output:
+    Fix formatting in REPORT_TEMPLATE.md
+(wardrobe)
+fouzan@Fouzan MINGW64 ~/Documents/Learning/M.Tech in AI & ML - BITS Pilani WILP/2-Classes_Assignments_SamplePapers_Lab/Sem-3/AIMLCZG-521_Conversational-AI/Assignments/Assignment-1/Theatre-Costume-Wardrobe-Assistant (fouzan-continuity)
+$ python -m pytest
+=========================================================================== test session starts ===========================================================================
+platform win32 -- Python 3.13.9, pytest-9.2.0, pluggy-1.7.0 -- C:\venvs\wardrobe\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\fouza\Documents\Learning\M.Tech in AI & ML - BITS Pilani WILP\2-Classes_Assignments_SamplePapers_Lab\Sem-3\AIMLCZG-521_Conversational-AI\Assignments\Assignment-1\Theatre-Costume-Wardrobe-Assistant
+configfile: pytest.ini
+testpaths: tests
+plugins: anyio-4.16.0, Faker-40.69.0
+collected 16 items
 
-```bash
-python -m pytest -v
-```
+tests/test_alteration.py::test_alteration_history PASSED                                                                                                             [  6%]
+tests/test_assignment.py::test_actor_exists PASSED                                                                                                                   [ 12%]
+tests/test_assignment.py::test_invalid_actor PASSED                                                                                                                  [ 18%]
+tests/test_conflict.py::test_conflict_engine PASSED                                                                                                                  [ 25%]
+tests/test_continuity.py::test_resolves_full_name_case_insensitively PASSED                                                                                          [ 31%]
+tests/test_continuity.py::test_resolves_unique_partial_name_and_role_name PASSED                                                                                     [ 37%]
+tests/test_continuity.py::test_ambiguous_partial_name_requires_clarification PASSED                                                                                  [ 43%]
+tests/test_continuity.py::test_unknown_and_missing_names_are_distinguished PASSED                                                                                    [ 50%]
+tests/test_continuity.py::test_continuity_includes_costume_inventory_status PASSED                                                                                   [ 56%]
+tests/test_continuity.py::test_chat_asks_for_name_and_reports_ambiguous_match PASSED                                                                                 [ 62%]
+tests/test_continuity.py::test_chat_uses_role_name_and_warns_about_unavailable_costume PASSED                                                                        [ 68%]
+tests/test_intent.py::test_assignment_intent PASSED                                                                                                                  [ 75%]
+tests/test_intent.py::test_inventory_intent PASSED                                                                                                                   [ 81%]
+tests/test_intent.py::test_conflict_intent PASSED                                                                                                                    [ 87%]
+tests/test_inventory.py::test_missing_costumes PASSED                                                                                                                [ 93%]
+tests/test_multiturn.py::test_memory PASSED                                                                                                                          [100%]
 
-Evidence in this file should include the command, test environment, collected test count, pass count, fail count and repository commit used.
+=========================================================================== 16 passed in 2.38s ============================================================================
+
