@@ -1,55 +1,70 @@
-import streamlit as st
-import pandas as pd
 import sqlite3
-import os
+import streamlit as st
+
+from modules.assignment import get_assignments_by_performer
+from modules.continuity import get_performers
 
 st.title("🎭 Costume Assignments")
 
-actor = st.text_input("Enter Performer Name")
+st.write(
+    "Review costume assignments for each performer across scenes."
+)
 
-if actor:
-    # Safely locate the database
-    BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    DB_PATH = os.path.join(BASE_DIR, "database", "wardrobe.db")
+try:
+    performers = get_performers()
 
-    try:
-        conn = sqlite3.connect(DB_PATH)
+    if not performers:
+        st.warning(
+            "No performers are in the database. Please initialize the database."
+        )
+    else:
+        performer_labels = {
+            performer["performer_id"]: (
+                f"{performer['performer_name']} — {performer['role_name']}"
+            )
+            for performer in performers
+        }
 
-        # SECURE QUERY: Use ? for parameters instead of f-strings
-        query = """
-        SELECT 
-            p.performer_name,
-            c.costume_name,
-            s.scene_name
-        FROM assignments a
-        JOIN performers p ON p.performer_id = a.performer_id
-        JOIN costumes c ON c.costume_id = a.costume_id
-        JOIN scenes s ON s.scene_id = a.scene_id
-        WHERE p.performer_name LIKE ?
-        ORDER BY s.scene_id
-        """
+        st.caption(f"Loaded {len(performers)} performers from the database.")
 
-        # Add % wildcards to the parameter value, NOT the SQL string
-        search_term = f"%{actor.strip()}%"
-        
-        df = pd.read_sql_query(query, conn, params=[search_term])
+        selected_id = st.selectbox(
+            "Select a performer or character/role",
+            options=list(performer_labels),
+            format_func=lambda performer_id: performer_labels[performer_id],
+            index=None,
+            placeholder="Choose a performer...",
+        )
 
-        if df.empty:
-            st.warning(f"⚠ No assignments found for performer matching: '{actor}'")
-        else:
-            # Rename columns for better UX
-            df.columns = ["Performer", "Costume", "Scene"]
-            
-            st.success(f"✅ Found {len(df)} assignment(s).")
-            st.dataframe(
-                df, 
-                use_container_width=True, 
-                hide_index=True
+        if selected_id is not None:
+            selected_name = next(
+                performer["performer_name"]
+                for performer in performers
+                if performer["performer_id"] == selected_id
             )
 
-    except sqlite3.Error as e:
-        st.error(f"Database error: {e}")
+            rows = get_assignments_by_performer(selected_id)
 
-    finally:
-        if 'conn' in locals():
-            conn.close()
+            if not rows:
+                st.warning(
+                    f"No assignments found for {selected_name}."
+                )
+            else:
+                st.success(
+                    f"Found {len(rows)} assignment(s) for {selected_name}."
+                )
+
+                st.dataframe(
+                    [
+                        {
+                            "Performer": performer,
+                            "Costume": costume,
+                            "Scene": scene,
+                        }
+                        for performer, costume, scene in rows
+                    ],
+                    use_container_width=True,
+                    hide_index=True,
+                )
+
+except (sqlite3.Error, OSError) as exc:
+    st.error(f"Could not load assignment data: {exc}")

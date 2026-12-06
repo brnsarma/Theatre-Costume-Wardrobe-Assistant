@@ -27,6 +27,7 @@ def detect_intent(query):
         return "continuity"
 
     elif any(word in query for word in [
+        "costume",
         "assignment",
         "assigned",
         "who wears"
