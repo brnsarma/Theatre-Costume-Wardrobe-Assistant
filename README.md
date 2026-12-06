@@ -4,10 +4,12 @@
 Traditional wardrobe management relies on spreadsheets and manual coordination, leading to missing costumes, continuity issues, and untracked alterations. This project introduces a Conversational AI assistant that allows users to interact with wardrobe data using natural language.
 
 ## Team Ownership
-*(Replace with your actual group details)*
-- **Student 1 (Name, ID):** Conversational AI Pipeline, Intent/Entity Extraction
-- **Student 2 (Name, ID):** Database Architecture, Streamlit UI, Analytics
-- **Student 3 (Name, ID):** Testing, Documentation, Error Handling
+| Student | Student ID | Planned and implemented areas |
+|---|---|---|
+| R N Sarma Bollapinni | 2025aa05294 | Architecture, Streamlit, Schema, Datasets, Assignment and Inventory modules |
+| Fouzan Ashraf | 2025ab05236 | Continuity implemenetation, Dialogue routing, Memory, Entity resolution,  |
+| Madhu Mathi B | 2024ad05229 | Analytics dashboard, conflict, Assignments, Conversational Assistant |
+| Ganesh Kumar P | 2025aa05244 | Unit testing, documentation, test reports and limitations analysis |
 
 ## Architecture
 The system follows a layered architecture:
