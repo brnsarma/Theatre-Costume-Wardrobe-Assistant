@@ -45,8 +45,20 @@ Run the intent unit tests:
 `python -m pytest tests/test_intent.py`
 *Expected Output: 17 passed*
 
-Run the full test suite:
+Run the full test suite (alteration, analytics, logger and all other modules):
 `python -m pytest`
+
+Tests that write data use a temporary SQLite database (see `tests/conftest.py`), so `database/wardrobe.db` is never modified.
+
+## Logging
+All modules log through `modules/logger.py` (namespace `wardrobe.*`) to the console and to a rotating file at `logs/wardrobe.log`.
+Configure it with environment variables (see `.env.example`):
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL` |
+| `LOG_TO_FILE` | `true` | Set to `false` for console-only logging |
+| `LOG_DIR` | `logs` | Folder for log files |
 
 ## Limitations
 - Hybrid intent recognition relies on weighted regex rules locally and requires a configured `GEMINI_API_KEY` (plus network access) for out-of-pattern LLM fallback.
