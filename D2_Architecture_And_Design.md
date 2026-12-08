@@ -286,19 +286,23 @@ Generate --> Output
 
 # 7. Intent Recognition Design
 
-Intent recognition determines user goals.
+Intent recognition determines user goals using a 3-stage hybrid pipeline implemented in `modules/intent.py`:
+
+1. **Weighted Regex & Natural-Language Rules (`score_intents`)**: Normalizes the query and evaluates `\b`-bounded regex patterns across all five domain intents using max-weight scoring per intent so overlapping sub-patterns do not double-count a single cue and competing cues resolve cleanly (e.g., `"repair history"` → `alteration` vs. `"need repair"` → `inventory`; `"across scenes"` → `continuity` vs. `"wear"` → `assignment`).
+2. **Gemini LLM Fallback (`classify_intent_with_llm`)**: If all regex rules return a score of `0`, and `GEMINI_API_KEY` or `GOOGLE_API_KEY` is available (from environment variables, `.env`, or Streamlit secrets), sends the query to the Gemini `generateContent` REST endpoint (`gemini-flash-latest` by default, overridable via `GEMINI_MODEL`) with a JSON schema enum response (`assignment`, `inventory`, `conflict`, `continuity`, `alteration`, `unknown`).
+3. **Offline Typo & Unknown Fallback (`_fuzzy_fallback`)**: When no API key is configured or the LLM request fails/times out, checks single-word typos via `difflib.get_close_matches` (filtering out negation-prefix mismatches such as `"unassigned"`) before returning `unknown`.
 
 ---
 
 ## Supported Intents
 
-| Intent | Example |
+| Intent | Examples |
 |----------|----------|
-| Assignment | Show assignments for Emma Johnson |
-| Inventory | Show missing costumes |
-| Continuity | Check continuity for Queen Eleanor |
-| Conflict | Check costume conflicts |
-| Alteration | Show alterations for Royal Velvet Gown |
+| Assignment | `Show assignments for Emma Johnson`, `Could you tell me what Emma Johnson is wearing?`, `Who wears Royal Velvet Gown?` |
+| Inventory | `Show missing costumes`, `Is Royal Velvet Gown available?`, `Which costumes need repair?` |
+| Continuity | `Check continuity for Queen Eleanor`, `Show scene-by-scene costumes for Emma Johnson` |
+| Conflict | `Check costume conflicts`, `Are any costumes double-booked?` |
+| Alteration | `Show alterations for Royal Velvet Gown`, `Check repair history for Royal Velvet Gown` |
 
 ---
 
@@ -307,34 +311,54 @@ Intent recognition determines user goals.
 ```mermaid
 flowchart TD
 
-Query
+Query["User Query"]
 
-Normalize
+Normalize["Normalize Query"]
 
-MatchKeywords
+ScoreRegex["Score Weighted Regex Rules"]
 
-Assignment
+RegexHit{"Best Score > 0?"}
 
-Inventory
+LLMCheck["Gemini LLM Check (if API key set)"]
 
-Continuity
+LLMHit{"Valid LLM Intent?"}
 
-Conflict
+FuzzyFallback["Offline Typo Fallback (difflib)"]
 
-Alteration
-
-Unknown
+Assignment["Assignment"]
+Inventory["Inventory"]
+Continuity["Continuity"]
+Conflict["Conflict"]
+Alteration["Alteration"]
+Unknown["Unknown"]
 
 Query --> Normalize
+Normalize --> ScoreRegex
+ScoreRegex --> RegexHit
 
-Normalize --> MatchKeywords
+RegexHit -- Yes --> Assignment
+RegexHit -- Yes --> Inventory
+RegexHit -- Yes --> Continuity
+RegexHit -- Yes --> Conflict
+RegexHit -- Yes --> Alteration
 
-MatchKeywords --> Assignment
-MatchKeywords --> Inventory
-MatchKeywords --> Continuity
-MatchKeywords --> Conflict
-MatchKeywords --> Alteration
-MatchKeywords --> Unknown
+RegexHit -- No --> LLMCheck
+LLMCheck --> LLMHit
+
+LLMHit -- "Domain Intent" --> Assignment
+LLMHit -- "Domain Intent" --> Inventory
+LLMHit -- "Domain Intent" --> Continuity
+LLMHit -- "Domain Intent" --> Conflict
+LLMHit -- "Domain Intent" --> Alteration
+LLMHit -- "unknown" --> Unknown
+LLMHit -- "Unavailable / Error" --> FuzzyFallback
+
+FuzzyFallback -- "Typo Match" --> Assignment
+FuzzyFallback -- "Typo Match" --> Inventory
+FuzzyFallback -- "Typo Match" --> Continuity
+FuzzyFallback -- "Typo Match" --> Conflict
+FuzzyFallback -- "Typo Match" --> Alteration
+FuzzyFallback -- "No Match" --> Unknown
 ```
 
 ---
@@ -886,6 +910,8 @@ The system incorporates:
 
 - Parameterized SQL queries
 - Local database storage
+- Externalized API credentials (`GEMINI_API_KEY` stored in `.env` / environment variables / Streamlit secrets and excluded from Git via `.gitignore`)
+- Gemini API key sent via the `x-goog-api-key` header (not URL query parameters) with a bounded timeout and graceful offline fallback
 - Input validation
 - Controlled session memory
 - Exception handling

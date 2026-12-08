@@ -1,0 +1,9 @@
+# Environment variables and secrets (never commit to GitHub)
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+
+# Python cache
+__pycache__/
+*.py[cod]

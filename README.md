@@ -24,7 +24,7 @@ The system follows a layered architecture:
    - Windows: `python -m venv venv` then `venv\Scripts\activate`
    - Linux/Mac: `python3 -m venv venv` then `source venv/bin/activate`
 3. Install dependencies: `pip install -r requirements.txt`
-4. Configure Environment: Copy `.env.example` to `.env` (no secrets required for local SQLite).
+4. Configure Environment: Set `GEMINI_API_KEY` in `.env` (already excluded via `.gitignore`) to enable Gemini LLM fallback when regex rules do not match; local rule-based intent detection and SQLite run without an API key.
 
 ## Run Commands
 1. Generate Data: `python database/seed_generator.py`
@@ -39,12 +39,15 @@ The system follows a layered architecture:
 - **Output:** "✅ Scene Details for Emma Johnson\n\n• Act I - Royal Court → Royal Velvet Gown\n\n• Act II - Royal Chambers → Royal Velvet Gown"
 
 ## Tests
-Run the automated test suite:
+Run the intent unit tests:
+`python -m pytest tests/test_intent.py`
+*Expected Output: 17 passed*
+
+Run the full test suite:
 `python -m pytest`
-*Expected Output: 10 passed*
 
 ## Limitations
-- Rule-based intent recognition (exact keyword matching).
+- Hybrid intent recognition relies on weighted regex rules locally and requires a configured `GEMINI_API_KEY` (plus network access) for out-of-pattern LLM fallback.
 - Session-only memory (context resets on page refresh).
 - Local SQLite database (not designed for multi-user concurrent cloud deployment).
 
@@ -88,18 +91,29 @@ The system is designed around a conversational workflow.
 
 ## Intent Recognition
 
-Understands user requests such as:
+Uses a 3-stage hybrid pipeline in `modules/intent.py`:
+
+1. **Weighted Regex & Natural-Language Rules (`score_intents`)**: Matches normalized queries against word-boundary (`\b`) patterns with disambiguation weights across all five intents (`assignment`, `inventory`, `conflict`, `continuity`, `alteration`).
+2. **Gemini LLM Fallback (`classify_intent_with_llm`)**: When all regex rules fail (`score == 0`), queries the Gemini `generateContent` API (`gemini-flash-latest` by default, or `GEMINI_MODEL`) using `GEMINI_API_KEY` / `GOOGLE_API_KEY` from environment variables, `.env`, or Streamlit secrets with strict JSON enum output.
+3. **Offline Typo & Unknown Fallback (`_fuzzy_fallback`)**: If no API key is set or the LLM call fails, recovers single-word typos via `difflib` or returns `unknown`.
+
+Understands varied conversational requests such as:
 
 ```text
 Show assignments for Emma Johnson
+Could you tell me what Emma Johnson is wearing?
 
 Show missing costumes
+Which costumes need repair?
 
 Check continuity for Queen Eleanor
+What is David Miller's costume timeline across scenes?
 
 Show alterations for Royal Velvet Gown
+Check repair history for Royal Velvet Gown
 
 Check costume conflicts
+Are any costumes double-booked?
 ```
 
 ---
@@ -291,6 +305,7 @@ ChatUI --> User
 |---------|----------|
 | User Interface | Streamlit |
 | Conversational Layer | Python |
+| Intent Classification | Weighted Regex Rules + Gemini API (Fallback) |
 | Database | SQLite |
 | Data Processing | Pandas |
 | Visualization | Plotly |
@@ -304,6 +319,8 @@ ChatUI --> User
 ```text
 Theatre-Costume-Wardrobe-Assistant/
 
+├── .env (git-ignored; stores GEMINI_API_KEY)
+├── .gitignore
 ├── app.py
 ├── requirements.txt
 
@@ -425,7 +442,7 @@ http://localhost:8501
 # 🧪 Run Test Suite
 
 ```bash
-python -m pytest
+python -m pytest tests/test_intent.py
 ```
 
 Expected Output:
@@ -433,10 +450,12 @@ Expected Output:
 ```text
 ====================
 
-10 passed
+17 passed
 
 ====================
 ```
+
+Or run the full test directory with `python -m pytest`.
 
 ---
 
@@ -516,7 +535,7 @@ Which costume would you like me to check?
 
 # ⚠ Current Limitations
 
-- Rule-based intent recognition
+- LLM fallback for out-of-pattern intent classification requires `GEMINI_API_KEY` in `.env` and network access (falls back to offline regex and typo rules otherwise)
 - Exact entity matching
 - Session-only memory
 - SQLite-based deployment
