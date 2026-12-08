@@ -1,69 +1,85 @@
-import streamlit as st
-import pandas as pd
 import sqlite3
-import os
+from datetime import date
+
+import pandas as pd
+import streamlit as st
+
+from modules.alteration import (
+    COMMON_ALTERATION_TYPES,
+    AlterationError,
+    add_alteration,
+    get_all_costume_names,
+    get_alteration_history,
+    get_alteration_summary,
+    get_costumes_with_alterations,
+)
+from modules.logger import get_logger
+
+logger = get_logger("pages.alterations")
 
 st.title("✂️ Alteration History")
 
-# 1. Safely locate the database
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DB_PATH = os.path.join(BASE_DIR, "database", "wardrobe.db")
-
 try:
-    conn = sqlite3.connect(DB_PATH)
+    # ---------- Overall summary ----------
+    overall = get_alteration_summary()
 
-    # 2. Fetch a list of unique costume names that actually HAVE alterations
-    # This prevents the dropdown from showing costumes with no data
-    valid_costumes_query = """
-        SELECT DISTINCT c.costume_name 
-        FROM costumes c
-        JOIN alterations a ON c.costume_id = a.costume_id
-        ORDER BY c.costume_name
-    """
-    costumes_df = pd.read_sql_query(valid_costumes_query, conn)
-    
-    if costumes_df.empty:
+    col1, col2, col3 = st.columns(3)
+    col1.metric("Total Alterations", overall["total"])
+    col2.metric("Latest Alteration", overall["latest_date"] or "—")
+    top_tailor = next(iter(overall["by_tailor"]), "—")
+    col3.metric("Busiest Tailor", top_tailor)
+
+    st.divider()
+
+    # ---------- History viewer ----------
+    costume_list = get_costumes_with_alterations()
+
+    if not costume_list:
         st.warning("⚠ No alteration records exist in the database yet.")
     else:
-        # Create a list of costume names for the dropdown
-        costume_list = costumes_df['costume_name'].tolist()
-        
-        # 3. Replace text_input with a Selectbox
         selected_costume = st.selectbox(
             "Select a Costume to view its Alteration History",
-            costume_list
+            costume_list,
         )
 
-        # 4. Fetch the data for the selected costume
-        query = """
-        SELECT 
-            c.costume_name as Costume,
-            a.alteration_date as Date,
-            a.tailor_name as Tailor,
-            a.alteration_type as Type,
-            a.remarks as Remarks
-        FROM alterations a
-        JOIN costumes c ON c.costume_id = a.costume_id
-        WHERE c.costume_name = ?
-        ORDER BY a.alteration_date DESC
-        """
+        history = get_alteration_history(selected_costume)
 
-        df = pd.read_sql_query(query, conn, params=[selected_costume])
-
-        # 5. Display the data
-        if not df.empty:
-            st.success(f"✅ Found {len(df)} alteration(s) for **{selected_costume}**.")
-            st.dataframe(
-                df, 
-                use_container_width=True, 
-                hide_index=True
+        if history:
+            df = pd.DataFrame(history).rename(
+                columns={
+                    "date": "Date",
+                    "tailor": "Tailor",
+                    "type": "Type",
+                    "remarks": "Remarks",
+                }
             )
+
+            st.success(
+                f"✅ Found {len(df)} alteration(s) for **{selected_costume}**."
+            )
+            st.dataframe(df, width="stretch", hide_index=True)
         else:
             st.info(f"ℹ️ No alterations found for {selected_costume}.")
 
-except sqlite3.Error as e:
-    st.error(f"Database error: {e}")
+    # ---------- Add a new alteration ----------
+    with st.expander("➕ Record a new alteration"):
+        with st.form("add_alteration_form", clear_on_submit=True):
+            costume = st.selectbox("Costume", get_all_costume_names())
+            tailor = st.text_input("Tailor name")
+            alt_type = st.selectbox("Alteration type", COMMON_ALTERATION_TYPES)
+            alt_date = st.date_input("Date", value=date.today(), max_value=date.today())
+            remarks = st.text_area("Remarks (optional)")
 
-finally:
-    if 'conn' in locals():
-        conn.close()
+            submitted = st.form_submit_button("Save alteration")
+
+        if submitted:
+            try:
+                new_id = add_alteration(costume, tailor, alt_type, remarks, alt_date)
+                st.toast(f"Alteration #{new_id} saved for {costume}", icon="✅")
+                st.rerun()
+            except AlterationError as exc:
+                st.error(f"⚠ {exc}")
+
+except sqlite3.Error as exc:
+    logger.exception("Alterations page failed")
+    st.error(f"Database error: {exc}")
