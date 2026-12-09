@@ -121,12 +121,13 @@ _INTENT_PRIORITY: tuple[str, ...] = (
 
 _VALID_INTENTS: frozenset[str] = frozenset(_INTENT_PRIORITY) | {"unknown"}
 
-_DEFAULT_GEMINI_MODEL = "gemini-flash-latest"
+_DEFAULT_GEMINI_MODEL = "gemini-3.6-flash"
 _GEMINI_ENDPOINT_TEMPLATE = (
     "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 )
 _LLM_TIMEOUT_SECONDS = 5
 _ENV_FILE_PATH = Path(__file__).resolve().parent.parent / ".env"
+# print(f"Using .env file path: {_ENV_FILE_PATH}");
 
 _LLM_SYSTEM_PROMPT = """You classify user chat queries for a Theatre Costume & Wardrobe Assistant into exactly one intent:
 - assignment: asking what costumes a performer/actor wears or is assigned, or who wears a costume.
@@ -235,6 +236,7 @@ def classify_intent_with_llm(query: str, timeout: float = _LLM_TIMEOUT_SECONDS) 
 
     dotenv = _read_dotenv_values()
     model = (os.getenv("GEMINI_MODEL") or dotenv.get("GEMINI_MODEL") or _DEFAULT_GEMINI_MODEL).strip()
+    # print(f"Using Gemini model: {model}");
     url = _GEMINI_ENDPOINT_TEMPLATE.format(model=model)
     headers = {
         "Content-Type": "application/json",
@@ -245,7 +247,7 @@ def classify_intent_with_llm(query: str, timeout: float = _LLM_TIMEOUT_SECONDS) 
         "contents": [{"role": "user", "parts": [{"text": query}]}],
         "generationConfig": {
             "temperature": 0,
-            "maxOutputTokens": 32,
+            "maxOutputTokens": 256,
             "responseMimeType": "application/json",
             "responseSchema": {
                 "type": "OBJECT",
@@ -268,14 +270,17 @@ def classify_intent_with_llm(query: str, timeout: float = _LLM_TIMEOUT_SECONDS) 
     }
 
     try:
+        # print(f"Sending query to Gemini API: {query}");
         response = requests.post(url, headers=headers, json=payload, timeout=timeout)
         response.raise_for_status()
         data = response.json()
+        # print(f"Gemini API response: {json.dumps(data, indent=2)}");
         candidates = data.get("candidates") or []
         if not candidates:
             return None
         parts = candidates[0].get("content", {}).get("parts") or []
         text = "".join(part.get("text", "") for part in parts if isinstance(part, dict))
+        # print(f"Gemini API response: {text}");
         return _parse_llm_intent(text)
     except Exception:
         return None
