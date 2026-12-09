@@ -1,5 +1,6 @@
 import difflib
 import json
+import time
 import os
 from pathlib import Path
 import re
@@ -121,11 +122,14 @@ _INTENT_PRIORITY: tuple[str, ...] = (
 
 _VALID_INTENTS: frozenset[str] = frozenset(_INTENT_PRIORITY) | {"unknown"}
 
-_DEFAULT_GEMINI_MODEL = "gemini-flash-latest"
-_GEMINI_ENDPOINT_TEMPLATE = (
-    "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+_DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
+_FALLBACK_MODELS = ("gemini-3.5-flash-lite", "gemini-flash-latest")
+_GEMINI_INTERACTIONS_ENDPOINT = (
+    "https://generativelanguage.googleapis.com/v1beta/interactions"
 )
-_LLM_TIMEOUT_SECONDS = 5
+_GEMINI_API_REVISION = "2026-05-20"
+_LLM_TIMEOUT_SECONDS = 15
+_RETRYABLE_STATUS_CODES = {500, 502, 503, 504}
 _ENV_FILE_PATH = Path(__file__).resolve().parent.parent / ".env"
 
 _LLM_SYSTEM_PROMPT = """You classify user chat queries for a Theatre Costume & Wardrobe Assistant into exactly one intent:
@@ -222,63 +226,79 @@ def _parse_llm_intent(raw_text: str) -> str | None:
 
     return None
 
-
 def classify_intent_with_llm(query: str, timeout: float = _LLM_TIMEOUT_SECONDS) -> str | None:
-    """Classify a query using the Gemini API when regex rules do not match.
-
-    Returns a valid intent string (including "unknown") when the LLM responds
-    successfully, or None if no API key is configured or the request fails.
-    """
+    """Classify a query using the Gemini Interactions API when regex rules do not match."""
     api_key = _get_gemini_api_key()
     if not api_key:
         return None
 
     dotenv = _read_dotenv_values()
-    model = (os.getenv("GEMINI_MODEL") or dotenv.get("GEMINI_MODEL") or _DEFAULT_GEMINI_MODEL).strip()
-    url = _GEMINI_ENDPOINT_TEMPLATE.format(model=model)
+    configured_model = (os.getenv("GEMINI_MODEL") or dotenv.get("GEMINI_MODEL") or "").strip()
+    models_to_try = (configured_model,) if configured_model else _FALLBACK_MODELS
+
     headers = {
         "Content-Type": "application/json",
         "x-goog-api-key": api_key,
-    }
-    payload = {
-        "systemInstruction": {"parts": [{"text": _LLM_SYSTEM_PROMPT}]},
-        "contents": [{"role": "user", "parts": [{"text": query}]}],
-        "generationConfig": {
-            "temperature": 0,
-            "maxOutputTokens": 32,
-            "responseMimeType": "application/json",
-            "responseSchema": {
-                "type": "OBJECT",
-                "properties": {
-                    "intent": {
-                        "type": "STRING",
-                        "enum": [
-                            "alteration",
-                            "inventory",
-                            "conflict",
-                            "continuity",
-                            "assignment",
-                            "unknown",
-                        ],
-                    }
-                },
-                "required": ["intent"],
-            },
-        },
+        "Api-Revision": _GEMINI_API_REVISION,
     }
 
-    try:
-        response = requests.post(url, headers=headers, json=payload, timeout=timeout)
-        response.raise_for_status()
-        data = response.json()
-        candidates = data.get("candidates") or []
-        if not candidates:
-            return None
-        parts = candidates[0].get("content", {}).get("parts") or []
-        text = "".join(part.get("text", "") for part in parts if isinstance(part, dict))
-        return _parse_llm_intent(text)
-    except Exception:
-        return None
+    for model in models_to_try:
+        payload = {
+            "model": model,
+            "system_instruction": _LLM_SYSTEM_PROMPT,
+            "input": query,
+        }
+        for attempt in range(2):
+            try:
+                response = requests.post(
+                    _GEMINI_INTERACTIONS_ENDPOINT,
+                    headers=headers,
+                    json=payload,
+                    timeout=timeout,
+                )
+                if response.status_code == 429:
+                    print(f"[intent LLM quota] {model} HTTP 429 — switching model")
+                    break
+
+                if response.status_code in _RETRYABLE_STATUS_CODES:
+                    print(f"[intent LLM retry] {model} HTTP {response.status_code}: {response.text[:160]}")
+                    time.sleep(0.8 * (attempt + 1))
+                    continue
+
+                response.raise_for_status()
+                data = response.json()
+
+                text_parts = []
+                for step in data.get("steps") or []:
+                    if isinstance(step, dict) and step.get("type") == "model_output":
+                        for block in step.get("content") or []:
+                            if isinstance(block, dict) and block.get("text"):
+                                text_parts.append(block["text"])
+
+                if not text_parts:
+                    for item in data.get("outputs") or []:
+                        if isinstance(item, dict) and item.get("text"):
+                            text_parts.append(item["text"])
+
+                if not text_parts:
+                    candidates = data.get("candidates") or []
+                    if candidates:
+                        parts = candidates[0].get("content", {}).get("parts") or []
+                        for part in parts:
+                            if isinstance(part, dict) and part.get("text"):
+                                text_parts.append(part["text"])
+
+                text = "".join(text_parts)
+                return _parse_llm_intent(text)
+            except requests.HTTPError as exc:
+                body = exc.response.text[:200] if exc.response is not None else ""
+                print(f"[intent LLM error] {model}: {exc} | {body}")
+                break
+            except Exception as exc:
+                print(f"[intent LLM error] {model}: {exc}")
+                time.sleep(0.8 * (attempt + 1))
+
+    return None
 
 
 def score_intents(query: str) -> dict[str, int]:

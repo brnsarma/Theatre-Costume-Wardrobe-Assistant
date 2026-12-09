@@ -155,3 +155,25 @@ def get_assignment(actor_name):
         ).fetchall()
     finally:
         conn.close()
+
+def get_assignments_by_costume(costume_name):
+    """Return assignments for a given costume name."""
+    conn = get_connection()
+    try:
+        return conn.execute(
+            """
+            SELECT
+                p.performer_name,
+                c.costume_name,
+                s.scene_name
+            FROM assignments AS a
+            JOIN performers AS p ON p.performer_id = a.performer_id
+            JOIN costumes AS c ON c.costume_id = a.costume_id
+            JOIN scenes AS s ON s.scene_id = a.scene_id
+            WHERE c.costume_name = ? COLLATE NOCASE
+            ORDER BY s.scene_id, p.performer_name COLLATE NOCASE
+            """,
+            ((costume_name or "").strip(),),
+        ).fetchall()
+    finally:
+        conn.close()

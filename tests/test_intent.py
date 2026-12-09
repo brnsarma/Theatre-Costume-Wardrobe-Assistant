@@ -150,8 +150,8 @@ def test_llm_fallback_when_rules_fail(monkeypatch):
     mock_post.assert_called_once()
     call_kwargs = mock_post.call_args.kwargs
     assert call_kwargs["headers"]["x-goog-api-key"] == "test-key"
-    assert "gemini-flash-latest:generateContent" in mock_post.call_args.args[0]
-
+    assert mock_post.call_args.args[0].endswith("/v1beta/interactions")
+    assert call_kwargs["json"]["model"] == "gemini-flash-latest"
 
 def test_llm_returns_unknown(monkeypatch):
     monkeypatch.setenv("GOOGLE_API_KEY", "test-key")
@@ -199,4 +199,5 @@ def test_dotenv_loading(monkeypatch, tmp_path):
 
     assert detect_intent("Are any hats left in the back?") == "inventory"
     assert mock_post.call_args.kwargs["headers"]["x-goog-api-key"] == "dotenv-secret-key"
-    assert "gemini-3.8-flash:generateContent" in mock_post.call_args.args[0]
+    assert mock_post.call_args.args[0].endswith("/v1beta/interactions")
+    assert mock_post.call_args.kwargs["json"]["model"] == "gemini-3.8-flash"
