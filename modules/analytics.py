@@ -1,13 +1,5 @@
 """
 Analytics module.
-
-Two layers:
-
-1. Data functions  (*_df, get_kpi_summary) - run the SQL and return pandas
-   DataFrames / dictionaries. Easy to unit test, no plotting involved.
-2. Chart functions (*_chart)               - turn the data into Plotly figures.
-   When there is nothing to plot, a friendly "No data available" figure is
-   returned instead of raising, so the dashboard never crashes.
 """
 
 import sqlite3
@@ -17,34 +9,28 @@ import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 
-from modules.database import db_connection
+from modules.database import get_connection
 from modules.logger import get_logger
 
 logger = get_logger(__name__)
 
-# Shared look & feel for all charts
 CHART_TEMPLATE = "plotly_white"
 CHART_HEIGHT = 420
 COLOR_SEQUENCE = px.colors.qualitative.Set2
 
-
-# ======================================================
-# INTERNAL HELPERS
-# ======================================================
 
 def _run_query(query, label, params=()):
     """Execute a query and return a DataFrame; logs timing and any DB error."""
     started = time.perf_counter()
 
     try:
-        with db_connection() as conn:
-            df = pd.read_sql_query(query, conn, params=params)
+        conn = get_connection()
+        df = pd.read_sql_query(query, conn, params=params)
+        conn.close()
     except sqlite3.Error:
         logger.exception("Analytics query failed: %s", label)
         raise
     except pd.errors.DatabaseError as exc:
-        # pandas wraps SQL errors; surface them as sqlite3 errors so callers
-        # (and the Streamlit pages) only need to handle one exception type.
         logger.exception("Analytics query failed: %s", label)
         raise sqlite3.DatabaseError(str(exc)) from exc
 
@@ -80,10 +66,6 @@ def _style(fig):
     )
     return fig
 
-
-# ======================================================
-# DATA LAYER
-# ======================================================
 
 def costume_status_df():
     return _run_query(
@@ -134,7 +116,6 @@ def alteration_trend_df():
         "alteration_trend",
     )
 
-    # Real dates give a proper time axis; unparseable values are dropped
     df["alteration_date"] = pd.to_datetime(df["alteration_date"], errors="coerce")
     return df.dropna(subset=["alteration_date"])
 
@@ -177,34 +158,42 @@ def performer_workload_df():
 
 
 def get_kpi_summary():
-    """
-    Headline numbers for the top of the dashboard.
-
-    Returns a dictionary with: total_costumes, available_costumes,
-    missing_costumes, in_repair_costumes, availability_rate (percent),
-    total_assignments, total_alterations, total_value.
-    """
+    """Headline numbers for the top of the dashboard."""
     try:
-        with db_connection() as conn:
-            total, available, missing, repair, value = conn.execute(
-                """
-                SELECT
-                    COUNT(*),
-                    COALESCE(SUM(status = 'Available'), 0),
-                    COALESCE(SUM(status = 'Missing'), 0),
-                    COALESCE(SUM(status = 'Repair'), 0),
-                    COALESCE(SUM(estimated_value), 0)
-                FROM costumes
-                """
-            ).fetchone()
+        conn = get_connection()
+        
+        total, available, missing, repair, value = conn.execute(
+            """
+            SELECT
+                COUNT(*),
+                COALESCE(SUM(status = 'Available'), 0),
+                COALESCE(SUM(status = 'Missing'), 0),
+                COALESCE(SUM(status = 'Repair'), 0),
+                COALESCE(SUM(estimated_value), 0)
+            FROM costumes
+            """
+        ).fetchone()
 
-            assignments = conn.execute(
-                "SELECT COUNT(*) FROM assignments"
-            ).fetchone()[0]
+        assignments = conn.execute(
+            "SELECT COUNT(*) FROM assignments"
+        ).fetchone()[0]
 
-            alterations = conn.execute(
-                "SELECT COUNT(*) FROM alterations"
-            ).fetchone()[0]
+        alterations = conn.execute(
+            "SELECT COUNT(*) FROM alterations"
+        ).fetchone()[0]
+
+        conflicts_query = """
+            SELECT COUNT(*) FROM (
+                SELECT scene_id, costume_id 
+                FROM assignments 
+                GROUP BY scene_id, costume_id 
+                HAVING COUNT(*) > 1
+            )
+        """
+        active_conflicts = conn.execute(conflicts_query).fetchone()[0]
+
+        conn.close()
+        
     except sqlite3.Error:
         logger.exception("Failed to compute KPI summary")
         raise
@@ -218,15 +207,13 @@ def get_kpi_summary():
         "total_assignments": assignments,
         "total_alterations": alterations,
         "total_value": round(value, 2),
+        "active_conflicts": active_conflicts,
+        "attention_costumes": missing + repair,
     }
 
     logger.info("KPI summary computed: %s", kpis)
     return kpis
 
-
-# ======================================================
-# CHART LAYER
-# ======================================================
 
 def costume_status_chart():
     title = "Costume Status Distribution"
@@ -270,9 +257,6 @@ def costume_categories_chart():
         logger.warning("No data for chart: %s", title)
         return _empty_figure(title)
 
-    # go.Treemap is used instead of px.treemap(path=...): plotly express loads
-    # pyarrow's compute engine for that, which is blocked on some locked-down
-    # Windows machines (Application Control policies).
     fig = go.Figure(
         go.Treemap(
             labels=df["category"].tolist(),
