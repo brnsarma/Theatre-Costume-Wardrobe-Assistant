@@ -87,6 +87,14 @@ _INTENT_PATTERNS: dict[str, list[tuple[re.Pattern[str], int]]] = {
         (re.compile(r"\b(?:which|what)\s+costumes?\s+(?:does|did|has|have)\b"), 3),
         (re.compile(r"\ballocated\s+to\b"), 3),
     ],
+    "performer": [  # NEW INTENT
+        (re.compile(r"\bperformers?\b"), 4),
+        (re.compile(r"\bactors?\b"), 4),
+        (re.compile(r"\bactresses?\b"), 4),
+        (re.compile(r"\bcast\b"), 4),
+        (re.compile(r"\bwho\s+is\s+in\b"), 3),
+        (re.compile(r"\blist\s+.*\bpeople\b"), 3),
+    ],
 }
 
 # Core single-word keywords used only as a strict typo fallback when rules & LLM do not resolve.
@@ -108,6 +116,11 @@ _FUZZY_KEYWORDS: dict[str, str] = {
     "assignments": "assignment",
     "assigned": "assignment",
     "wearing": "assignment",
+    "performer": "performer",  # NEW
+    "performers": "performer", # NEW
+    "actor": "performer",      # NEW
+    "actors": "performer",     # NEW
+    "cast": "performer",       # NEW
 }
 
 # Tie-break order preserves the original priority if two intents score identically.
@@ -117,17 +130,18 @@ _INTENT_PRIORITY: tuple[str, ...] = (
     "conflict",
     "continuity",
     "assignment",
+    "performer",  # NEW
 )
 
 _VALID_INTENTS: frozenset[str] = frozenset(_INTENT_PRIORITY) | {"unknown"}
 
-_DEFAULT_GEMINI_MODEL = "gemini-3.6-flash"
+# FIXED: Changed model from gemini-3.6-flash to gemini-1.5-flash
+_DEFAULT_GEMINI_MODEL = "gemini-1.5-flash"
 _GEMINI_ENDPOINT_TEMPLATE = (
     "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 )
 _LLM_TIMEOUT_SECONDS = 5
 _ENV_FILE_PATH = Path(__file__).resolve().parent.parent / ".env"
-# print(f"Using .env file path: {_ENV_FILE_PATH}");
 
 _LLM_SYSTEM_PROMPT = """You classify user chat queries for a Theatre Costume & Wardrobe Assistant into exactly one intent:
 - assignment: asking what costumes a performer/actor wears or is assigned, or who wears a costume.
@@ -135,7 +149,8 @@ _LLM_SYSTEM_PROMPT = """You classify user chat queries for a Theatre Costume & W
 - conflict: asking about duplicate assignments, double-booked costumes, overlaps, or clashes in the same scene.
 - continuity: asking about a performer's scene-by-scene costume sequence, timeline, progression, or quick changes across scenes/acts.
 - alteration: asking about tailoring, modifications, adjustments, or past repair history for a costume.
-- unknown: greetings, small talk, or requests unrelated to the five intents above.
+- performer: asking to list performers, actors, cast members, or who is in the production.
+- unknown: greetings, small talk, or requests unrelated to the intents above.
 
 Respond with JSON containing only {"intent": "<label>"}."""
 
@@ -215,7 +230,7 @@ def _parse_llm_intent(raw_text: str) -> str | None:
         pass
 
     match = re.search(
-        r"\b(alteration|inventory|conflict|continuity|assignment|unknown)\b",
+        r"\b(alteration|inventory|conflict|continuity|assignment|performer|unknown)\b",
         text.lower(),
     )
     if match:
@@ -236,7 +251,6 @@ def classify_intent_with_llm(query: str, timeout: float = _LLM_TIMEOUT_SECONDS) 
 
     dotenv = _read_dotenv_values()
     model = (os.getenv("GEMINI_MODEL") or dotenv.get("GEMINI_MODEL") or _DEFAULT_GEMINI_MODEL).strip()
-    # print(f"Using Gemini model: {model}");
     url = _GEMINI_ENDPOINT_TEMPLATE.format(model=model)
     headers = {
         "Content-Type": "application/json",
@@ -260,6 +274,7 @@ def classify_intent_with_llm(query: str, timeout: float = _LLM_TIMEOUT_SECONDS) 
                             "conflict",
                             "continuity",
                             "assignment",
+                            "performer", # NEW
                             "unknown",
                         ],
                     }
@@ -270,17 +285,14 @@ def classify_intent_with_llm(query: str, timeout: float = _LLM_TIMEOUT_SECONDS) 
     }
 
     try:
-        # print(f"Sending query to Gemini API: {query}");
         response = requests.post(url, headers=headers, json=payload, timeout=timeout)
         response.raise_for_status()
         data = response.json()
-        # print(f"Gemini API response: {json.dumps(data, indent=2)}");
         candidates = data.get("candidates") or []
         if not candidates:
             return None
         parts = candidates[0].get("content", {}).get("parts") or []
         text = "".join(part.get("text", "") for part in parts if isinstance(part, dict))
-        # print(f"Gemini API response: {text}");
         return _parse_llm_intent(text)
     except Exception:
         return None

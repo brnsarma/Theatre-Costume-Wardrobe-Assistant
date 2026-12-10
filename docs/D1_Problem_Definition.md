@@ -24,27 +24,23 @@ The wardrobe department of a theatre production must continuously manage:
 - Costume alterations
 - Missing costumes
 - Performance readiness
+- Cast and role directories
 
 Traditional management approaches generally require users to manually search through spreadsheets and production records. These methods introduce several issues:
 
 ### Assignment Errors
-
 Costumes may be assigned incorrectly to performers.
 
 ### Continuity Issues
-
 Costumes may unintentionally change between scenes.
 
 ### Inventory Problems
-
 Missing or damaged costumes may only be discovered shortly before performances.
 
 ### Communication Delays
-
 Wardrobe staff must frequently answer repetitive information requests.
 
 ### Lack of Context Awareness
-
 Traditional systems cannot understand natural language queries or remember previous conversation context.
 
 The proposed solution aims to provide an intelligent conversational interface that simplifies wardrobe management through natural language interaction.
@@ -64,37 +60,26 @@ The assistant should understand user requests, retrieve relevant information, ma
 ## Primary Objectives
 
 ### O1 – Conversational Interaction
-
 Enable users to interact with the system using natural language.
 
 Example:
-
 ```text
 Show Emma Johnson's costumes
 ```
 
----
-
 ### O2 – Intent Recognition
-
-Automatically identify user intent.
-
-Supported intents include:
-
+Automatically identify user intent. Supported intents include:
 - Assignment Lookup
 - Inventory Monitoring
 - Continuity Verification
 - Conflict Detection
 - Alteration Tracking
-
----
+- Performer Listing
 
 ### O3 – Context Retention
-
 Support multi-turn conversations.
 
 Example:
-
 ```text
 User:
 Show Emma Johnson assignments
@@ -109,14 +94,10 @@ Assistant:
 Royal Velvet Gown is Available
 ```
 
----
-
 ### O4 – Clarification Handling
-
 Request missing information when necessary.
 
 Example:
-
 ```text
 User:
 Show costume details
@@ -125,14 +106,10 @@ Assistant:
 Please specify a performer or costume name.
 ```
 
----
-
 ### O5 – Graceful Error Recovery
-
 Respond appropriately when requests cannot be completed.
 
 Example:
-
 ```text
 User:
 Show assignments for Actor999
@@ -161,22 +138,20 @@ No performer found with that name.
 ## In Scope
 
 ### Conversational Features
-
 - Natural language interaction
 - Intent detection
 - Context tracking
 - Clarification generation
 
 ### Wardrobe Management
-
 - Costume assignments
 - Inventory status
 - Continuity verification
 - Conflict detection
 - Alteration history
+- Performer directory
 
 ### Analytics
-
 - Inventory statistics
 - Assignment statistics
 - Dashboard visualizations
@@ -186,7 +161,6 @@ No performer found with that name.
 ## Out of Scope
 
 The following features are not included:
-
 - Costume manufacturing
 - Voice recognition
 - RFID tracking
@@ -223,6 +197,8 @@ Check continuity for Queen Eleanor
 Show alterations for Royal Velvet Gown
 
 Is it available?
+
+Show all performers
 ```
 
 ---
@@ -243,60 +219,49 @@ Is it available?
 # 9. Functional Requirements
 
 ## FR1
-
 The system shall accept natural language input.
 
 ## FR2
-
 The system shall identify user intent.
 
 ## FR3
-
 The system shall extract performer names from conversations.
 
 ## FR4
-
 The system shall extract costume names from conversations.
 
 ## FR5
-
 The system shall maintain conversation context.
 
 ## FR6
-
 The system shall retrieve performer assignments.
 
 ## FR7
-
 The system shall display inventory information.
 
 ## FR8
-
 The system shall verify continuity information.
 
 ## FR9
-
 The system shall retrieve alteration records.
 
 ## FR10
-
 The system shall detect assignment conflicts.
 
 ## FR11
-
 The system shall ask clarification questions for incomplete queries.
 
 ## FR12
-
 The system shall provide error recovery responses.
 
 ## FR13
-
 The system shall display analytics dashboards.
 
 ## FR14
-
 The system shall store wardrobe information in a database.
+
+## FR15
+The system shall list all performers and their assigned roles.
 
 ---
 
@@ -315,164 +280,45 @@ The system shall store wardrobe information in a database.
 
 # 11. Conversational Use Cases
 
----
-
 ## UC1 – Assignment Retrieval
-
-### User
-
-Wardrobe Manager
-
-### Input
-
-```text
-Show assignments for Emma Johnson
-```
-
-### System Response
-
-```text
-Assignments for Emma Johnson
-
-• Royal Velvet Gown
-• Queen's Diamond Tiara
-```
-
----
+**Input:** `Show assignments for Emma Johnson`
+**System Response:** Assignments list.
 
 ## UC2 – Inventory Check
-
-### User
-
-Costume Assistant
-
-### Input
-
-```text
-Show missing costumes
-```
-
-### System Response
-
-```text
-Missing Costumes
-
-• Royal Court Cape
-• Black Battle Armor
-```
-
----
+**Input:** `Show missing costumes`
+**System Response:** Missing Costumes list.
 
 ## UC3 – Continuity Verification
-
-### User
-
-Stage Manager
-
-### Input
-
-```text
-Check continuity for Emma Johnson
-```
-
-### System Response
-
-```text
-Act I - Royal Court
-→ Royal Velvet Gown
-
-Act II - Royal Chambers
-→ Royal Velvet Gown
-```
-
----
+**Input:** `Check continuity for Emma Johnson`
+**System Response:** Scene-by-scene continuity list.
 
 ## UC4 – Multi-Turn Context
-
-### User
-
-Wardrobe Manager
-
-### Conversation
-
-```text
-User:
-Show Emma Johnson assignments
-
-Assistant:
-Royal Velvet Gown
-Queen's Diamond Tiara
-
-User:
-Is it available?
-```
-
-### Response
-
-```text
-Which costume would you like me to check?
-
-• Royal Velvet Gown
-• Queen's Diamond Tiara
-```
-
----
+**Input:** `Is it available?` (after assignment query)
+**System Response:** Clarification if multiple costumes, or status if one.
 
 ## UC5 – Ambiguous Query Recovery
-
-### User
-
-Production Manager
-
-### Input
-
-```text
-Show costume information
-```
-
-### Response
-
-```text
-Please specify:
-
-• Performer Name
-or
-• Costume Name
-```
-
----
+**Input:** `Show costume information`
+**System Response:** Asks for performer or costume name.
 
 ## UC6 – Alteration Retrieval
-
-### Input
-
-```text
-Show alterations for Royal Velvet Gown
-```
-
-### Response
-
-```text
-Date: 2026-04-12
-
-Alteration:
-Sleeve Adjustment
-```
-
----
+**Input:** `Show alterations for Royal Velvet Gown`
+**System Response:** Alteration history details.
 
 ## UC7 – Conflict Detection
+**Input:** `Check costume conflicts`
+**System Response:** Conflict report.
 
-### Input
-
+## UC8 – Performer Listing
+**Input:** `Who are the performers?` or `Show all cast`
+**System Response:** 
 ```text
-Check costume conflicts
-```
+🎭 Performers in the Production
 
-### Response
-
-```text
-No costume conflicts detected.
+• Amelia Martin as General Marcus
+• Benjamin Thomas as Messenger
+• Charlotte Anderson as Village Elder
+• David Miller as King Richard
+...
 ```
 
 ---
@@ -504,13 +350,12 @@ No costume conflicts detected.
 # 14. Expected Deliverables
 
 The completed project will include:
-
 - Conversational AI Assistant
 - Streamlit Web Application
 - SQLite Database
 - Analytics Dashboard
 - Automated Test Suite
-- Documentation (D1–D4)
+- Documentation (D1–D5)
 - Demonstration Scenarios
 
 ---

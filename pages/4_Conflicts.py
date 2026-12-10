@@ -1,45 +1,63 @@
-import streamlit as st
-import pandas as pd
 import sqlite3
-import os
 
-st.title("⚠️ Conflict Detector")
+import pandas as pd
+import streamlit as st
 
-# Safely locate the database
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DB_PATH = os.path.join(BASE_DIR, "database", "wardrobe.db")
+from modules.assignment import get_assignment_size_mismatches
+from modules.conflict import detect_detailed_conflicts
+
+st.title("Conflict & Fit Detector")
 
 try:
-    conn = sqlite3.connect(DB_PATH)
+    st.subheader("Double-Booked Costume Conflicts")
+    conflicts = detect_detailed_conflicts()
 
-    # Improved query: Joins with costumes and scenes to show names, not just IDs
-    query = """
-    SELECT 
-        c.costume_name,
-        s.scene_name,
-        COUNT(*) as conflict_count
-    FROM assignments a
-    JOIN costumes c ON a.costume_id = c.costume_id
-    JOIN scenes s ON a.scene_id = s.scene_id
-    GROUP BY a.costume_id, a.scene_id
-    HAVING COUNT(*) > 1
-    """
-
-    # Use read_sql_query to avoid pandas warnings
-    df = pd.read_sql_query(query, conn)
-
-    if df.empty:
-        st.success("✅ No Conflicts Detected")
+    if not conflicts:
+        st.success("No double-booked costume conflicts detected.")
     else:
-        st.error("❌ Conflicts Found: The following costumes are assigned to the same scene multiple times.")
-        
-        # Display the dataframe with renamed columns for better UX
-        df.columns = ["Costume Name", "Scene Name", "Times Assigned"]
-        st.dataframe(df, use_container_width=True)
+        st.error(
+            "Conflicts found: the following costumes are assigned to multiple performers in the same scene."
+        )
+        conflict_df = pd.DataFrame(conflicts).rename(
+            columns={
+                "asset_tag": "Asset Tag",
+                "costume_name": "Costume Name",
+                "scene_name": "Scene Name",
+                "conflict_count": "Times Assigned",
+                "performers": "Performers Involved",
+            }
+        )[["Asset Tag", "Costume Name", "Scene Name", "Times Assigned", "Performers Involved"]]
+        st.dataframe(
+            conflict_df,
+            hide_index=True,
+            alt="Double-booked costume assignments within the same scene",
+        )
 
-except sqlite3.Error as e:
-    st.error(f"Database error: {e}")
+    st.subheader("Performer & Costume Size Mismatches")
+    mismatches = get_assignment_size_mismatches()
+    if not mismatches:
+        st.success("All active costume assignments match the performer's recorded size.")
+    else:
+        st.warning(
+            f"Found {len(mismatches)} active assignment(s) where performer and costume sizes differ."
+        )
+        mismatch_df = pd.DataFrame(mismatches).rename(
+            columns={
+                "performer_name": "Performer",
+                "role_name": "Role",
+                "performer_size": "Performer Size",
+                "asset_tag": "Asset Tag",
+                "costume_name": "Costume",
+                "costume_size": "Costume Size",
+                "scene_name": "Scene",
+                "assignment_status": "Status",
+            }
+        )
+        st.dataframe(
+            mismatch_df,
+            hide_index=True,
+            alt="Active assignments where performer size differs from costume size",
+        )
 
-finally:
-    if 'conn' in locals():
-        conn.close()
+except sqlite3.Error as exc:
+    st.error(f"Database error: {exc}")

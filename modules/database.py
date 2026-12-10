@@ -7,6 +7,9 @@ DATABASE_PATH environment variable (see .env.example).
 """
 
 import os
+"""SQLite connection and schema introspection helpers."""
+
+from pathlib import Path
 import sqlite3
 from contextlib import contextmanager
 

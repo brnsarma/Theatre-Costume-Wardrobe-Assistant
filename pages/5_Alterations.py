@@ -59,7 +59,7 @@ try:
             )
             st.dataframe(df, width="stretch", hide_index=True)
         else:
-            st.info(f"ℹ️ No alterations found for {selected_costume}.")
+            st.info(f"No alterations found for {selected_costume}.")
 
     # ---------- Add a new alteration ----------
     with st.expander("➕ Record a new alteration"):
