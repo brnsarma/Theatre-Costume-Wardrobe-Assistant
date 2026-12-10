@@ -2,6 +2,11 @@
 
 A Conversational AI and wardrobe management system built with Python, Streamlit, SQLite, and Plotly to support theatre costume designers, wardrobe managers, costume assistants, stage managers, and production teams.
 
+![Python](https://img.shields.io/badge/Python-3.13+-blue.svg)
+![Streamlit](https://img.shields.io/badge/Streamlit-1.30+-FF4B4B.svg)
+![SQLite](https://img.shields.io/badge/SQLite-3-003B57.svg)
+![Pytest](https://img.shields.io/badge/Tests-17%20passed-brightgreen.svg)
+![License](https://img.shields.io/badge/License-Academic-lightgrey.svg)
 ---
 
 ## 📌 Project Purpose

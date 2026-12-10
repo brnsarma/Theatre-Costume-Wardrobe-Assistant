@@ -1,132 +1,85 @@
-from datetime import date
 import sqlite3
+from datetime import date
 
 import pandas as pd
 import streamlit as st
 
-from modules.alteration import add_alteration, get_alteration_details
-from modules.assignment import get_performers
-from modules.inventory import get_inventory_items
+from modules.alteration import (
+    COMMON_ALTERATION_TYPES,
+    AlterationError,
+    add_alteration,
+    get_all_costume_names,
+    get_alteration_history,
+    get_alteration_summary,
+    get_costumes_with_alterations,
+)
+from modules.logger import get_logger
 
-st.title("Alteration History")
+logger = get_logger("pages.alterations")
+
+st.title("✂️ Alteration History")
 
 try:
-    all_records = get_alteration_details()
-    costumes = get_inventory_items()
-    performers = get_performers()
+    # ---------- Overall summary ----------
+    overall = get_alteration_summary()
 
-    if not all_records:
-        st.warning("No alteration records exist in the database yet.")
+    col1, col2, col3 = st.columns(3)
+    col1.metric("Total Alterations", overall["total"])
+    col2.metric("Latest Alteration", overall["latest_date"] or "—")
+    top_tailor = next(iter(overall["by_tailor"]), "—")
+    col3.metric("Busiest Tailor", top_tailor)
+
+    st.divider()
+
+    # ---------- History viewer ----------
+    costume_list = get_costumes_with_alterations()
+
+    if not costume_list:
+        st.warning("⚠ No alteration records exist in the database yet.")
     else:
-        costume_names = sorted({row["costume_name"] for row in all_records})
         selected_costume = st.selectbox(
-            "Select a costume to view its alteration history",
-            ["All"] + costume_names,
-            key="alterations_costume_select",
+            "Select a Costume to view its Alteration History",
+            costume_list,
         )
 
-        records = (
-            all_records
-            if selected_costume == "All"
-            else get_alteration_details(selected_costume)
-        )
+        history = get_alteration_history(selected_costume)
 
-        if records:
-            st.success(f"Found {len(records)} alteration record(s).")
-            df = pd.DataFrame(records).rename(
+        if history:
+            df = pd.DataFrame(history).rename(
                 columns={
-                    "asset_tag": "Asset Tag",
-                    "costume_name": "Costume",
-                    "performer_name": "Fitted For",
-                    "alteration_date": "Date",
-                    "tailor_name": "Tailor",
-                    "alteration_type": "Type",
-                    "status": "Status",
-                    "cost": "Cost ($)",
+                    "date": "Date",
+                    "tailor": "Tailor",
+                    "type": "Type",
                     "remarks": "Remarks",
                 }
-            )[
-                [
-                    "Asset Tag",
-                    "Costume",
-                    "Fitted For",
-                    "Date",
-                    "Tailor",
-                    "Type",
-                    "Status",
-                    "Cost ($)",
-                    "Remarks",
-                ]
-            ]
-            st.dataframe(
-                df,
-                hide_index=True,
-                column_config={
-                    "Cost ($)": st.column_config.NumberColumn("Cost ($)", format="$%.2f"),
-                },
-                alt="Costume tailoring and alteration history records",
             )
+
+            st.success(
+                f"✅ Found {len(df)} alteration(s) for **{selected_costume}**."
+            )
+            st.dataframe(df, width="stretch", hide_index=True)
         else:
             st.info(f"No alterations found for {selected_costume}.")
 
-    if costumes:
-        with st.expander("Log a new alteration", expanded=False):
-            costume_map = {
-                c["costume_id"]: f"[{c['asset_tag']}] {c['costume_name']}"
-                for c in costumes
-            }
-            performer_map = {None: "Unassigned / Stock"} | {
-                p["performer_id"]: f"{p['performer_name']} ({p['role_name']})"
-                for p in performers
-            }
-            with st.form("add_alteration_form"):
-                c_id = st.selectbox(
-                    "Costume",
-                    options=list(costume_map),
-                    format_func=lambda cid: costume_map[cid],
-                )
-                p_id = st.selectbox(
-                    "Fitted for performer",
-                    options=list(performer_map),
-                    format_func=lambda pid: performer_map[pid],
-                )
-                tailor_name = st.text_input("Tailor name", value="Sarah Mitchell")
-                alteration_type = st.selectbox(
-                    "Alteration type",
-                    [
-                        "Sleeve Adjustment",
-                        "Hem Repair",
-                        "Button Replacement",
-                        "Size Adjustment",
-                        "Zipper Replacement",
-                        "Color Touch-up",
-                    ],
-                )
-                status = st.selectbox(
-                    "Alteration status",
-                    ["Requested", "In Progress", "Completed"],
-                    index=2,
-                )
-                cost = st.number_input("Cost ($)", min_value=0.0, value=45.0, step=5.0)
-                remarks = st.text_input("Remarks", placeholder="Details of tailoring work")
-                submitted = st.form_submit_button("Save alteration", icon=":material/add:")
+    # ---------- Add a new alteration ----------
+    with st.expander("➕ Record a new alteration"):
+        with st.form("add_alteration_form", clear_on_submit=True):
+            costume = st.selectbox("Costume", get_all_costume_names())
+            tailor = st.text_input("Tailor name")
+            alt_type = st.selectbox("Alteration type", COMMON_ALTERATION_TYPES)
+            alt_date = st.date_input("Date", value=date.today(), max_value=date.today())
+            remarks = st.text_area("Remarks (optional)")
 
-            if submitted:
-                if not tailor_name.strip():
-                    st.error("Please enter a tailor name.")
-                else:
-                    add_alteration(
-                        costume_id=c_id,
-                        tailor_name=tailor_name,
-                        alteration_type=alteration_type,
-                        alteration_date=date.today().isoformat(),
-                        performer_id=p_id,
-                        status=status,
-                        cost=cost,
-                        remarks=remarks,
-                    )
-                    st.success("Alteration record added.")
-                    st.rerun()
+            submitted = st.form_submit_button("Save alteration")
+
+        if submitted:
+            try:
+                new_id = add_alteration(costume, tailor, alt_type, remarks, alt_date)
+                st.toast(f"Alteration #{new_id} saved for {costume}", icon="✅")
+                st.rerun()
+            except AlterationError as exc:
+                st.error(f"⚠ {exc}")
 
 except sqlite3.Error as exc:
+    logger.exception("Alterations page failed")
     st.error(f"Database error: {exc}")

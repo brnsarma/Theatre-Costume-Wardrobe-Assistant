@@ -1,6 +1,59 @@
-"""Tailoring and alteration history queries and updates."""
+"""
+Alteration module.
 
-from modules.database import get_connection, get_table_columns
+Read and write access to costume alteration history:
+
+- get_alterations()                 history rows for one costume (used by the chatbot)
+- get_alteration_history()          the same history as a list of dictionaries
+- get_costumes_with_alterations()   costume names that have at least one record
+- get_all_costume_names()           every costume name
+- get_alteration_summary()          totals, breakdown by type/tailor, latest date
+- get_tailor_workload()             number of alterations per tailor
+- add_alteration()                  validated insert of a new alteration record
+"""
+
+import sqlite3
+from datetime import date, datetime
+
+from modules.database import db_connection
+from modules.logger import get_logger
+
+logger = get_logger(__name__)
+
+DATE_FORMAT = "%Y-%m-%d"
+
+# Suggested alteration types (used by the UI; any non-empty type is accepted)
+COMMON_ALTERATION_TYPES = [
+    "Sleeve Adjustment",
+    "Hem Repair",
+    "Button Replacement",
+    "Size Adjustment",
+    "Zipper Replacement",
+    "Color Touch-up",
+]
+
+MAX_TEXT_LENGTH = 200
+MAX_REMARKS_LENGTH = 500
+
+
+class AlterationError(ValueError):
+    """Raised when an alteration record fails validation."""
+
+
+# ======================================================
+# INTERNAL HELPERS
+# ======================================================
+
+def _clean(value):
+    """Return a stripped string, or '' for None / non-text input."""
+    if value is None:
+        return ""
+    return str(value).strip()
+
+
+# ======================================================
+# READ OPERATIONS
+# ======================================================
 
 
 def get_alterations(costume: str) -> list[tuple[str, str, str, str]]:

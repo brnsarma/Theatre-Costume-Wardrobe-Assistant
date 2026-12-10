@@ -1,32 +1,61 @@
+"""
+Database access helpers (SQLite).
+
+The database path is absolute, so the app and the tests work regardless of
+the directory they are launched from. It can be overridden with the
+DATABASE_PATH environment variable (see .env.example).
+"""
+
+import os
 """SQLite connection and schema introspection helpers."""
 
 from pathlib import Path
 import sqlite3
+from contextlib import contextmanager
 
-ROOT_DIR = Path(__file__).resolve().parent.parent
-DB_PATH = str(ROOT_DIR / "database" / "wardrobe.db")
+from modules.logger import get_logger
 
+logger = get_logger(__name__)
 
-def get_connection(db_path: str | Path | None = None) -> sqlite3.Connection:
-    """Open a SQLite connection with foreign key enforcement enabled."""
-    target = str(db_path) if db_path is not None else DB_PATH
-    conn = sqlite3.connect(target)
-    conn.execute("PRAGMA foreign_keys = ON;")
-    return conn
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
+_DEFAULT_DB = os.path.join("database", "wardrobe.db")
 
-def table_exists(conn: sqlite3.Connection, table_name: str) -> bool:
-    """Return True if the specified table exists in the SQLite database."""
-    row = conn.execute(
-        "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?",
-        (table_name,),
-    ).fetchone()
-    return row is not None
+_configured_path = os.getenv("DATABASE_PATH", _DEFAULT_DB)
+
+DB_PATH = (
+    _configured_path
+    if os.path.isabs(_configured_path)
+    else os.path.join(BASE_DIR, _configured_path)
+)
 
 
-def get_table_columns(conn: sqlite3.Connection, table_name: str) -> set[str]:
-    """Return the set of column names for a SQLite table."""
-    if not table_exists(conn, table_name):
-        return set()
-    rows = conn.execute(f"PRAGMA table_info({table_name})").fetchall()
-    return {row[1] for row in rows}
+def get_connection():
+    """Open a new SQLite connection (caller is responsible for closing it)."""
+    logger.debug("Opening database connection: %s", DB_PATH)
+    return sqlite3.connect(DB_PATH)
+
+
+@contextmanager
+def db_connection(commit=False):
+    """
+    Context manager that always closes the connection.
+
+    with db_connection() as conn:               # read-only usage
+        conn.execute(...)
+
+    with db_connection(commit=True) as conn:    # write usage
+        conn.execute("INSERT ...")              # commits on success,
+                                                # rolls back on error
+    """
+    conn = get_connection()
+    try:
+        yield conn
+        if commit:
+            conn.commit()
+    except Exception:
+        if commit:
+            conn.rollback()
+        raise
+    finally:
+        conn.close()
