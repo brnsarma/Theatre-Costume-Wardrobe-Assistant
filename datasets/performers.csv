@@ -1,21 +1,21 @@
-performer_id,performer_name,role_name,experience_level,contact_email,availability_status
-1,Emma Johnson,Queen Eleanor,Advanced,emma.johnson@theatre.org,Available
-2,David Miller,King Richard,Beginner,david.miller@theatre.org,Available
-3,Sophia Wilson,Princess Isabella,Beginner,sophia.wilson@theatre.org,Available
-4,Michael Brown,Knight Commander,Advanced,michael.brown@theatre.org,Available
-5,Olivia Davis,Court Wizard,Intermediate,olivia.davis@theatre.org,Available
-6,James Moore,Royal Guard,Beginner,james.moore@theatre.org,Available
-7,Charlotte Anderson,Village Elder,Beginner,charlotte.anderson@theatre.org,Available
-8,Benjamin Thomas,Messenger,Beginner,benjamin.thomas@theatre.org,Available
-9,Amelia Martin,General Marcus,Advanced,amelia.martin@theatre.org,Available
-10,William Jackson,Court Advisor,Beginner,william.jackson@theatre.org,Available
-11,Mia White,Royal Guard,Advanced,mia.white@theatre.org,Available
-12,Daniel Harris,Royal Guard,Advanced,daniel.harris@theatre.org,Available
-13,Harper Lewis,Villager,Advanced,harper.lewis@theatre.org,Available
-14,Lucas Walker,Villager,Beginner,lucas.walker@theatre.org,Available
-15,Evelyn Hall,Villager,Advanced,evelyn.hall@theatre.org,Available
-16,Henry Allen,Knight,Intermediate,henry.allen@theatre.org,Available
-17,Abigail Young,Noblewoman,Beginner,abigail.young@theatre.org,Available
-18,Alexander King,Nobleman,Beginner,alexander.king@theatre.org,Available
-19,Ella Wright,Palace Servant,Beginner,ella.wright@theatre.org,Available
-20,Jacob Scott,Merchant,Beginner,jacob.scott@theatre.org,Available
+performer_id,performer_name,role_id,role_name,size,experience_level,contact_email,availability_status
+1,Emma Johnson,1,Queen Eleanor,M,Advanced,emma.johnson@theatre.org,Available
+2,David Miller,2,King Richard,L,Beginner,david.miller@theatre.org,Available
+3,Sophia Wilson,3,Princess Isabella,S,Beginner,sophia.wilson@theatre.org,Available
+4,Michael Brown,4,Knight Commander,L,Advanced,michael.brown@theatre.org,Available
+5,Olivia Davis,5,Court Wizard,M,Intermediate,olivia.davis@theatre.org,Available
+6,James Moore,6,Royal Guard,L,Beginner,james.moore@theatre.org,Available
+7,Charlotte Anderson,7,Village Elder,M,Beginner,charlotte.anderson@theatre.org,Available
+8,Benjamin Thomas,8,Messenger,M,Beginner,benjamin.thomas@theatre.org,Available
+9,Amelia Martin,9,General Marcus,L,Advanced,amelia.martin@theatre.org,Available
+10,William Jackson,10,Court Advisor,M,Beginner,william.jackson@theatre.org,Available
+11,Mia White,6,Royal Guard,M,Advanced,mia.white@theatre.org,Available
+12,Daniel Harris,6,Royal Guard,XL,Advanced,daniel.harris@theatre.org,Available
+13,Harper Lewis,11,Villager,S,Advanced,harper.lewis@theatre.org,Available
+14,Lucas Walker,11,Villager,M,Beginner,lucas.walker@theatre.org,Available
+15,Evelyn Hall,11,Villager,S,Advanced,evelyn.hall@theatre.org,Available
+16,Henry Allen,12,Knight,L,Intermediate,henry.allen@theatre.org,Available
+17,Abigail Young,13,Noblewoman,M,Beginner,abigail.young@theatre.org,Available
+18,Alexander King,14,Nobleman,L,Beginner,alexander.king@theatre.org,Available
+19,Ella Wright,15,Palace Servant,S,Beginner,ella.wright@theatre.org,Available
+20,Jacob Scott,16,Merchant,XL,Beginner,jacob.scott@theatre.org,Available

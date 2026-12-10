@@ -1,0 +1,17 @@
+role_id,production_id,role_name,role_type,description
+1,1,Queen Eleanor,Principal,Principal character in The Crown of Eldoria
+2,1,King Richard,Principal,Principal character in The Crown of Eldoria
+3,1,Princess Isabella,Principal,Principal character in The Crown of Eldoria
+4,1,Knight Commander,Principal,Principal character in The Crown of Eldoria
+5,1,Court Wizard,Supporting,Supporting character in The Crown of Eldoria
+6,1,Royal Guard,Supporting,Supporting character in The Crown of Eldoria
+7,1,Village Elder,Supporting,Supporting character in The Crown of Eldoria
+8,1,Messenger,Supporting,Supporting character in The Crown of Eldoria
+9,1,General Marcus,Supporting,Supporting character in The Crown of Eldoria
+10,1,Court Advisor,Supporting,Supporting character in The Crown of Eldoria
+11,1,Villager,Ensemble,Ensemble character in The Crown of Eldoria
+12,1,Knight,Ensemble,Ensemble character in The Crown of Eldoria
+13,1,Noblewoman,Ensemble,Ensemble character in The Crown of Eldoria
+14,1,Nobleman,Ensemble,Ensemble character in The Crown of Eldoria
+15,1,Palace Servant,Ensemble,Ensemble character in The Crown of Eldoria
+16,1,Merchant,Ensemble,Ensemble character in The Crown of Eldoria

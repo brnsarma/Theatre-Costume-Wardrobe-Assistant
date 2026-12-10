@@ -1,62 +1,58 @@
-assignment_id,performer_id,costume_id,scene_id,assignment_date
-1,1,1,1,2026-01-01
-2,1,1,4,2026-01-01
-3,1,1,5,2026-01-01
-4,1,1,10,2026-01-01
-5,1,2,10,2026-01-01
-6,2,3,1,2026-01-01
-7,2,3,4,2026-01-01
-8,2,3,7,2026-01-01
-9,2,3,10,2026-01-01
-10,3,9,1,2026-01-01
-11,3,9,5,2026-01-01
-12,3,9,8,2026-01-01
-13,3,9,10,2026-01-01
-14,4,5,7,2026-01-01
-15,4,5,8,2026-01-01
-16,4,5,9,2026-01-01
-17,5,16,2,2026-01-01
-18,5,16,9,2026-01-01
-19,5,16,5,2026-01-01
-20,5,16,7,2026-01-01
-21,6,16,2,2026-01-01
-22,6,16,5,2026-01-01
-23,6,16,7,2026-01-01
-24,7,8,1,2026-01-01
-25,7,8,5,2026-01-01
-26,7,8,3,2026-01-01
-27,8,14,5,2026-01-01
-28,8,14,9,2026-01-01
-29,9,15,3,2026-01-01
-30,9,15,6,2026-01-01
-31,10,18,9,2026-01-01
-32,10,18,10,2026-01-01
-33,11,20,10,2026-01-01
-34,11,20,6,2026-01-01
-35,12,13,2,2026-01-01
-36,12,13,6,2026-01-01
-37,13,20,4,2026-01-01
-38,13,20,1,2026-01-01
-39,13,20,10,2026-01-01
-40,14,20,2,2026-01-01
-41,14,20,10,2026-01-01
-42,14,20,8,2026-01-01
-43,14,20,7,2026-01-01
-44,15,7,3,2026-01-01
-45,15,7,10,2026-01-01
-46,15,7,8,2026-01-01
-47,15,7,5,2026-01-01
-48,16,8,9,2026-01-01
-49,16,8,7,2026-01-01
-50,16,8,4,2026-01-01
-51,17,20,4,2026-01-01
-52,17,20,5,2026-01-01
-53,17,20,7,2026-01-01
-54,17,20,6,2026-01-01
-55,18,16,8,2026-01-01
-56,18,16,9,2026-01-01
-57,18,16,10,2026-01-01
-58,19,7,4,2026-01-01
-59,19,7,2,2026-01-01
-60,20,11,10,2026-01-01
-61,20,11,9,2026-01-01
+assignment_id,performer_id,costume_id,scene_id,role_id,assignment_status,assignment_date,notes
+1,1,1,1,1,Fitted,2026-01-01,Primary scene wardrobe assignment
+2,1,1,4,1,Fitted,2026-01-01,Primary scene wardrobe assignment
+3,1,1,5,1,Fitted,2026-01-01,Primary scene wardrobe assignment
+4,1,1,10,1,Fitted,2026-01-01,Primary scene wardrobe assignment
+5,1,2,10,1,Fitted,2026-01-01,Coronation tiara
+6,2,3,1,2,Fitted,2026-01-01,Primary scene wardrobe assignment
+7,2,3,4,2,Fitted,2026-01-01,Primary scene wardrobe assignment
+8,2,3,7,2,Fitted,2026-01-01,Primary scene wardrobe assignment
+9,2,3,10,2,Fitted,2026-01-01,Primary scene wardrobe assignment
+10,3,9,1,3,Fitted,2026-01-01,Primary scene wardrobe assignment
+11,3,9,5,3,Fitted,2026-01-01,Primary scene wardrobe assignment
+12,3,9,8,3,Fitted,2026-01-01,Primary scene wardrobe assignment
+13,3,9,10,3,Fitted,2026-01-01,Primary scene wardrobe assignment
+14,4,5,7,4,Assigned,2026-01-01,Primary scene wardrobe assignment
+15,4,5,8,4,Assigned,2026-01-01,Primary scene wardrobe assignment
+16,4,5,9,4,Assigned,2026-01-01,Primary scene wardrobe assignment
+17,5,13,5,5,Assigned,2026-01-01,Primary scene wardrobe assignment
+18,5,13,9,5,Assigned,2026-01-01,Primary scene wardrobe assignment
+19,6,19,5,6,Fitted,2026-01-01,Primary scene wardrobe assignment
+20,6,19,9,6,Assigned,2026-01-01,Primary scene wardrobe assignment
+21,6,19,4,6,Assigned,2026-01-01,Primary scene wardrobe assignment
+22,6,19,2,6,Fitted,2026-01-01,Primary scene wardrobe assignment
+23,7,13,2,7,Fitted,2026-01-01,Primary scene wardrobe assignment
+24,7,13,6,7,Assigned,2026-01-01,Primary scene wardrobe assignment
+25,8,6,10,8,Assigned,2026-01-01,Primary scene wardrobe assignment
+26,8,6,2,8,Fitted,2026-01-01,Primary scene wardrobe assignment
+27,9,19,9,9,Assigned,2026-01-01,Primary scene wardrobe assignment
+28,9,19,3,9,Fitted,2026-01-01,Primary scene wardrobe assignment
+29,10,14,5,10,Fitted,2026-01-01,Primary scene wardrobe assignment
+30,10,14,9,10,Assigned,2026-01-01,Primary scene wardrobe assignment
+31,11,20,4,6,Fitted,2026-01-01,Primary scene wardrobe assignment
+32,11,20,5,6,Fitted,2026-01-01,Primary scene wardrobe assignment
+33,11,20,7,6,Fitted,2026-01-01,Primary scene wardrobe assignment
+34,11,20,6,6,Assigned,2026-01-01,Primary scene wardrobe assignment
+35,12,9,2,6,Assigned,2026-01-01,Primary scene wardrobe assignment
+36,12,9,6,6,Assigned,2026-01-01,Primary scene wardrobe assignment
+37,13,15,1,11,Assigned,2026-01-01,Primary scene wardrobe assignment
+38,13,15,2,11,Assigned,2026-01-01,Primary scene wardrobe assignment
+39,14,7,6,11,Assigned,2026-01-01,Primary scene wardrobe assignment
+40,14,7,2,11,Fitted,2026-01-01,Primary scene wardrobe assignment
+41,15,16,4,11,Fitted,2026-01-01,Primary scene wardrobe assignment
+42,15,16,9,11,Assigned,2026-01-01,Primary scene wardrobe assignment
+43,15,16,3,11,Fitted,2026-01-01,Primary scene wardrobe assignment
+44,16,18,4,12,Fitted,2026-01-01,Primary scene wardrobe assignment
+45,16,18,2,12,Fitted,2026-01-01,Primary scene wardrobe assignment
+46,16,18,9,12,Fitted,2026-01-01,Primary scene wardrobe assignment
+47,17,12,1,13,Fitted,2026-01-01,Primary scene wardrobe assignment
+48,17,12,2,13,Fitted,2026-01-01,Primary scene wardrobe assignment
+49,17,12,10,13,Assigned,2026-01-01,Primary scene wardrobe assignment
+50,18,9,4,14,Fitted,2026-01-01,Primary scene wardrobe assignment
+51,18,9,9,14,Assigned,2026-01-01,Primary scene wardrobe assignment
+52,19,12,5,15,Assigned,2026-01-01,Primary scene wardrobe assignment
+53,19,12,8,15,Assigned,2026-01-01,Primary scene wardrobe assignment
+54,20,13,2,16,Assigned,2026-01-01,Primary scene wardrobe assignment
+55,20,13,1,16,Assigned,2026-01-01,Primary scene wardrobe assignment
+56,20,13,9,16,Fitted,2026-01-01,Primary scene wardrobe assignment
+57,20,13,8,16,Fitted,2026-01-01,Primary scene wardrobe assignment
