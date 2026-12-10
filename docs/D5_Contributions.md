@@ -2,10 +2,10 @@
 
 | Student | Student ID | Planned and implemented areas |
 |---|---|---|
-| R N Sarma Bollapinni | 2025aa05294 | Architecture, Streamlit, Schema, Datasets, Assignment and Inventory modules |
-| Fouzan Ashraf | 2025ab05236 | Continuity implemenetation, Dialogue routing, Memory, Entity resolution,  |
-| Madhu Mathi B | 2024ad05229 | Analytics dashboard, conflict, Assignments, Conversational Assistant |
-| Ganesh Kumar P | 2025aa05244 | Unit testing, documentation, test reports and limitations analysis |
+| R N Sarma Bollapinni | 2025aa05294 | Architecture, Streamlit, Schema, Datasets, Database seeding, Intent, Inventory, Performer modules |
+| Fouzan Ashraf | 2025ab05236 | Continuity implementation, Dialogue manager, Dialogue retrieval, Memory, Entity resolution  |
+| Madhu Mathi B | 2024ad05229 | Assignments, Conflicts, Testing, Documentation, Conversational Assistant |
+| Ganesh Kumar P | 2025aa05244 | Alterations, Analytics, Unit testing, documentation, test reports and limitations analysis |
 
 ## Repository workflows
 
