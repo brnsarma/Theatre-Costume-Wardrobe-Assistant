@@ -1,75 +1,12 @@
 # 🎭 Theatre Costume and Wardrobe Continuity Assistant
 
-## Project Purpose
-Traditional wardrobe management relies on spreadsheets and manual coordination, leading to missing costumes, continuity issues, and untracked alterations. This project introduces a Conversational AI assistant that allows users to interact with wardrobe data using natural language.
+A Conversational AI and wardrobe management system built with Python, Streamlit, SQLite, and Plotly to support theatre costume designers, wardrobe managers, costume assistants, stage managers, and production teams.
 
-## Team Ownership
-| Student | Student ID | Planned and implemented areas |
-|---|---|---|
-| R N Sarma Bollapinni | 2025aa05294 | Architecture, Streamlit, Schema, Datasets, Assignment and Inventory modules |
-| Fouzan Ashraf | 2025ab05236 | Continuity implemenetation, Dialogue routing, Memory, Entity resolution,  |
-| Madhu Mathi B | 2024ad05229 | Analytics dashboard, conflict, Assignments, Conversational Assistant |
-| Ganesh Kumar P | 2025aa05244 | Unit testing, documentation, test reports and limitations analysis |
-
-## Architecture
-The system follows a layered architecture:
-`User -> Streamlit Chat UI -> Intent Engine -> Entity Extractor -> Memory Manager -> Dialogue Manager -> SQLite Database -> Response Generator`
-
-## Prerequisites
-- Python 3.13+
-- Streamlit, Pandas, Plotly, Pytest (See `requirements.txt`)
-- SQLite3
-
-## Setup & Installation
-1. Clone the repository: `git clone <repo-url>`
-2. Create and activate a virtual environment:
-   - Windows: `python -m venv venv` then `venv\Scripts\activate`
-   - Linux/Mac: `python3 -m venv venv` then `source venv/bin/activate`
-3. Install dependencies: `pip install -r requirements.txt`
-4. Configure Environment: Set `GEMINI_API_KEY` in `.env` (already excluded via `.gitignore`) to enable Gemini LLM fallback when regex rules do not match; local rule-based intent detection and SQLite run without an API key.
-
-## Run Commands
-1. Generate Data: `python database/seed_generator.py`
-2. Create Database: `python database/create_database.py`
-3. Load Data: `python database/init_db.py`
-4. Run Application: `streamlit run app.py`
-
-## Expected Input/Output
-- **Input:** "Show assignments for Emma Johnson"
-- **Output:** "✅ Assignments for Emma Johnson\n\n• Royal Velvet Gown\n\n• Queen's Diamond Tiara\n\nWould you like scene details?"
-- **Input:** "yes"
-- **Output:** "✅ Scene Details for Emma Johnson\n\n• Act I - Royal Court → Royal Velvet Gown\n\n• Act II - Royal Chambers → Royal Velvet Gown"
-
-## Tests
-Run the intent unit tests:
-`python -m pytest tests/test_intent.py`
-*Expected Output: 17 passed*
-
-Run the full test suite (alteration, analytics, logger and all other modules):
-`python -m pytest`
-
-Tests that write data use a temporary SQLite database (see `tests/conftest.py`), so `database/wardrobe.db` is never modified.
-
-## Logging
-All modules log through `modules/logger.py` (namespace `wardrobe.*`) to the console and to a rotating file at `logs/wardrobe.log`.
-Configure it with environment variables (see `.env.example`):
-
-| Variable | Default | Meaning |
-|---|---|---|
-| `LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL` |
-| `LOG_TO_FILE` | `true` | Set to `false` for console-only logging |
-| `LOG_DIR` | `logs` | Folder for log files |
-
-## Limitations
-- Hybrid intent recognition relies on weighted regex rules locally and requires a configured `GEMINI_API_KEY` (plus network access) for out-of-pattern LLM fallback.
-- Session-only memory (context resets on page refresh).
-- Local SQLite database (not designed for multi-user concurrent cloud deployment).
-
-
-A Conversational AI system designed to support theatre costume designers, wardrobe managers, costume assistants, stage managers, and production teams through natural language interaction.
-
-The assistant enables users to ask wardrobe-related questions, retrieve costume information, verify continuity, track alterations, detect conflicts, and monitor inventory through an intelligent conversational interface.
-
+![Python](https://img.shields.io/badge/Python-3.13+-blue.svg)
+![Streamlit](https://img.shields.io/badge/Streamlit-1.30+-FF4B4B.svg)
+![SQLite](https://img.shields.io/badge/SQLite-3-003B57.svg)
+![Pytest](https://img.shields.io/badge/Tests-17%20passed-brightgreen.svg)
+![License](https://img.shields.io/badge/License-Academic-lightgrey.svg)
 ---
 
 ## 📌 Project Purpose
