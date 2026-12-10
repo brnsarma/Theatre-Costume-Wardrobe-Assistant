@@ -8,8 +8,6 @@ import sys
 import requests
 
 # Weighted regex rules per intent.
-# Word boundaries (\b) prevent substring false positives (e.g. "unavailable" -> "available").
-# Higher weights resolve overlapping terms (e.g. "repair history" -> alteration vs "need repair" -> inventory).
 _INTENT_PATTERNS: dict[str, list[tuple[re.Pattern[str], int]]] = {
     "alteration": [
         (re.compile(r"\balterations?\b"), 4),
@@ -87,10 +85,11 @@ _INTENT_PATTERNS: dict[str, list[tuple[re.Pattern[str], int]]] = {
         (re.compile(r"\b(?:which|what)\s+costumes?\s+(?:does|did|has|have)\b"), 3),
         (re.compile(r"\ballocated\s+to\b"), 3),
     ],
-    "performer": [  # NEW INTENT
-        (re.compile(r"\bperformers?\b"), 4),
+    "performer": [
+        (re.compile(r"\bperform(?:ers?|ing|ances?)?\b"), 4),
         (re.compile(r"\bactors?\b"), 4),
         (re.compile(r"\bactresses?\b"), 4),
+        (re.compile(r"\bacting\b"), 4),
         (re.compile(r"\bcast\b"), 4),
         (re.compile(r"\bwho\s+is\s+in\b"), 3),
         (re.compile(r"\blist\s+.*\bpeople\b"), 3),
@@ -116,11 +115,11 @@ _FUZZY_KEYWORDS: dict[str, str] = {
     "assignments": "assignment",
     "assigned": "assignment",
     "wearing": "assignment",
-    "performer": "performer",  # NEW
-    "performers": "performer", # NEW
-    "actor": "performer",      # NEW
-    "actors": "performer",     # NEW
-    "cast": "performer",       # NEW
+    "performer": "performer",
+    "performers": "performer",
+    "actor": "performer",
+    "actors": "performer",
+    "cast": "performer",
 }
 
 # Tie-break order preserves the original priority if two intents score identically.
@@ -130,12 +129,12 @@ _INTENT_PRIORITY: tuple[str, ...] = (
     "conflict",
     "continuity",
     "assignment",
-    "performer",  # NEW
+    "performer",
 )
 
 _VALID_INTENTS: frozenset[str] = frozenset(_INTENT_PRIORITY) | {"unknown"}
 
-# FIXED: Changed model from gemini-3.6-flash to gemini-1.5-flash
+# Standard Gemini model
 _DEFAULT_GEMINI_MODEL = "gemini-1.5-flash"
 _GEMINI_ENDPOINT_TEMPLATE = (
     "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
@@ -240,11 +239,7 @@ def _parse_llm_intent(raw_text: str) -> str | None:
 
 
 def classify_intent_with_llm(query: str, timeout: float = _LLM_TIMEOUT_SECONDS) -> str | None:
-    """Classify a query using the Gemini API when regex rules do not match.
-
-    Returns a valid intent string (including "unknown") when the LLM responds
-    successfully, or None if no API key is configured or the request fails.
-    """
+    """Classify a query using the Gemini API when regex rules do not match."""
     api_key = _get_gemini_api_key()
     if not api_key:
         return None
@@ -274,7 +269,7 @@ def classify_intent_with_llm(query: str, timeout: float = _LLM_TIMEOUT_SECONDS) 
                             "conflict",
                             "continuity",
                             "assignment",
-                            "performer", # NEW
+                            "performer",
                             "unknown",
                         ],
                     }
@@ -314,7 +309,6 @@ def score_intents(query: str) -> dict[str, int]:
             for pattern, weight in _INTENT_PATTERNS[intent]
             if pattern.search(normalized)
         ]
-        # Use strongest matched rule so overlapping sub-patterns don't double-count one cue.
         scores[intent] = max(matched_weights, default=0)
 
     return scores
@@ -341,13 +335,7 @@ def _fuzzy_fallback(normalized: str) -> str:
 
 
 def detect_intent(query: str) -> str:
-    """Determine the user's primary wardrobe assistant intent from a chat query.
-
-    Evaluation order:
-    1. Weighted regex and natural-language rules.
-    2. Gemini LLM classification when all regex rules fail (if an API key is set).
-    3. Typo fallback and final "unknown" fallback.
-    """
+    """Determine the user's primary wardrobe assistant intent from a chat query."""
     if not isinstance(query, str):
         return "unknown"
 

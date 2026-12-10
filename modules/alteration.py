@@ -1,28 +1,19 @@
 """
 Alteration module.
 
-Read and write access to costume alteration history:
-
-- get_alterations()                 history rows for one costume (used by the chatbot)
-- get_alteration_history()          the same history as a list of dictionaries
-- get_costumes_with_alterations()   costume names that have at least one record
-- get_all_costume_names()           every costume name
-- get_alteration_summary()          totals, breakdown by type/tailor, latest date
-- get_tailor_workload()             number of alterations per tailor
-- add_alteration()                  validated insert of a new alteration record
+Read and write access to costume alteration history.
 """
 
 import sqlite3
 from datetime import date, datetime
 
-from modules.database import db_connection
+from modules.database import get_connection, get_table_columns
 from modules.logger import get_logger
 
 logger = get_logger(__name__)
 
 DATE_FORMAT = "%Y-%m-%d"
 
-# Suggested alteration types (used by the UI; any non-empty type is accepted)
 COMMON_ALTERATION_TYPES = [
     "Sleeve Adjustment",
     "Hem Repair",
@@ -40,20 +31,11 @@ class AlterationError(ValueError):
     """Raised when an alteration record fails validation."""
 
 
-# ======================================================
-# INTERNAL HELPERS
-# ======================================================
-
 def _clean(value):
     """Return a stripped string, or '' for None / non-text input."""
     if value is None:
         return ""
     return str(value).strip()
-
-
-# ======================================================
-# READ OPERATIONS
-# ======================================================
 
 
 def get_alterations(costume: str) -> list[tuple[str, str, str, str]]:
@@ -73,6 +55,122 @@ def get_alterations(costume: str) -> list[tuple[str, str, str, str]]:
             ORDER BY a.alteration_date DESC, a.alteration_id DESC
             """,
             ((costume or "").strip(),),
+        ).fetchall()
+    finally:
+        conn.close()
+
+
+def get_alteration_history(costume: str) -> list[dict]:
+    """Return alteration history as a list of dictionaries."""
+    conn = get_connection()
+    try:
+        rows = conn.execute(
+            """
+            SELECT
+                a.alteration_id,
+                a.alteration_date,
+                a.tailor_name,
+                a.alteration_type,
+                a.remarks
+            FROM alterations AS a
+            JOIN costumes AS c ON c.costume_id = a.costume_id
+            WHERE c.costume_name = ? COLLATE NOCASE
+            ORDER BY a.alteration_date DESC, a.alteration_id DESC
+            """,
+            ((costume or "").strip(),),
+        ).fetchall()
+        return [
+            {
+                "alteration_id": row[0],
+                "alteration_date": row[1],
+                "tailor_name": row[2],
+                "alteration_type": row[3],
+                "remarks": row[4],
+            }
+            for row in rows
+        ]
+    finally:
+        conn.close()
+
+
+def get_costumes_with_alterations() -> list[str]:
+    """Return a list of costume names that have at least one alteration record."""
+    conn = get_connection()
+    try:
+        rows = conn.execute(
+            """
+            SELECT DISTINCT c.costume_name
+            FROM costumes AS c
+            JOIN alterations AS a ON c.costume_id = a.costume_id
+            ORDER BY c.costume_name
+            """
+        ).fetchall()
+        return [row[0] for row in rows]
+    finally:
+        conn.close()
+
+
+def get_all_costume_names() -> list[str]:
+    """Return a list of every costume name in the database."""
+    conn = get_connection()
+    try:
+        rows = conn.execute(
+            "SELECT costume_name FROM costumes ORDER BY costume_name"
+        ).fetchall()
+        return [row[0] for row in rows]
+    finally:
+        conn.close()
+
+
+def get_alteration_summary() -> dict:
+    """Return summary stats: total alterations, breakdown by type and tailor, latest date."""
+    conn = get_connection()
+    try:
+        total = conn.execute("SELECT COUNT(*) FROM alterations").fetchone()[0]
+        
+        by_type = conn.execute(
+            """
+            SELECT alteration_type, COUNT(*) 
+            FROM alterations 
+            GROUP BY alteration_type 
+            ORDER BY COUNT(*) DESC
+            """
+        ).fetchall()
+        
+        by_tailor = conn.execute(
+            """
+            SELECT tailor_name, COUNT(*) 
+            FROM alterations 
+            GROUP BY tailor_name 
+            ORDER BY COUNT(*) DESC
+            """
+        ).fetchall()
+        
+        latest_date = conn.execute(
+            "SELECT MAX(alteration_date) FROM alterations"
+        ).fetchone()[0]
+
+        return {
+            "total": total,
+            "by_type": dict(by_type),
+            "by_tailor": dict(by_tailor),
+            "latest_date": latest_date,
+        }
+    finally:
+        conn.close()
+
+
+def get_tailor_workload() -> list[tuple[str, int]]:
+    """Return a list of (tailor_name, count) for all tailors."""
+    conn = get_connection()
+    try:
+        return conn.execute(
+            """
+            SELECT tailor_name, COUNT(*) AS total
+            FROM alterations
+            GROUP BY tailor_name
+            ORDER BY total DESC
+            """
         ).fetchall()
     finally:
         conn.close()
