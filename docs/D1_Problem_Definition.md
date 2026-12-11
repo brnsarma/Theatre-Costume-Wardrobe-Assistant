@@ -203,6 +203,66 @@ Show all performers
 
 ---
 
+## 7.1 Actors and Use Case Diagram
+
+```mermaid
+flowchart LR
+    CD(["Costume Designer"])
+    WM(["Wardrobe Manager"])
+    SM(["Stage Manager"])
+    CA(["Costume Assistant"])
+    subgraph System["Wardrobe Assistant"]
+        UC1["Look up assignments"]
+        UC2["Check inventory status"]
+        UC3["Verify continuity"]
+        UC4["Detect conflicts"]
+        UC5["Review alterations"]
+        UC6["List performers"]
+        UC7["Ask follow-up question"]
+        UC8["View analytics dashboard"]
+    end
+    CD --> UC1
+    CD --> UC3
+    WM --> UC2
+    WM --> UC4
+    WM --> UC8
+    SM --> UC3
+    SM --> UC6
+    CA --> UC5
+    CA --> UC2
+    UC1 -.->|extends| UC7
+    UC2 -.->|extends| UC7
+```
+
+## 7.2 Typical Conversational Exchange
+
+```mermaid
+%%{init: {'sequence': {'actorMargin': 25, 'width': 120, 'messageMargin': 30, 'wrap': true}}}%%
+sequenceDiagram
+    actor U as User
+    participant UI as Chat page
+    participant DM as Dialogue mgr
+    participant M as Memory
+    participant I as Intent
+    participant R as Resolver
+    participant DB as SQLite
+    U->>UI: Show assignments for Emma Johnson
+    UI->>DM: process_query()
+    DM->>M: get_pending_action()
+    M-->>DM: none
+    DM->>I: detect_intent()
+    I-->>DM: assignment
+    DM->>R: resolve performer
+    R->>DB: query performers, roles
+    DB-->>R: rows
+    R-->>DM: resolved
+    DM->>DB: get assignments
+    DB-->>DM: rows
+    DM->>M: store actor, rows, pending action
+    DM-->>UI: reply + offer scene details
+    UI-->>U: render reply
+```
+
 # 8. Expected Benefits
 
 | Benefit | Description |

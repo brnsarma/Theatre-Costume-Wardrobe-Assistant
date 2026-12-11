@@ -170,6 +170,37 @@ Generate --> Output
 
 ---
 
+## 6.1 Sequence of a Single Turn
+
+```mermaid
+%%{init: {'sequence': {'actorMargin': 25, 'width': 120, 'messageMargin': 30, 'wrap': true}}}%%
+sequenceDiagram
+    actor U as User
+    participant UI as Chat page
+    participant DM as Dialogue mgr
+    participant M as Memory
+    participant I as Intent
+    participant R as Resolver
+    participant DB as SQLite
+    U->>UI: Show assignments for Emma Johnson
+    UI->>DM: process_query()
+    DM->>M: get_pending_action()
+    M-->>DM: none
+    DM->>I: detect_intent()
+    I-->>DM: assignment
+    DM->>R: resolve performer
+    R->>DB: query performers, roles
+    DB-->>R: rows
+    R-->>DM: resolved
+    DM->>DB: get assignments
+    DB-->>DM: rows
+    DM->>M: store actor, rows, pending action
+    DM-->>UI: reply + offer scene details
+    UI-->>U: render reply
+```
+
+---
+
 # 7. Intent Recognition Design
 
 Intent recognition determines user goals using a 3-stage hybrid pipeline implemented in `modules/intent.py`:
@@ -193,51 +224,19 @@ Intent recognition determines user goals using a 3-stage hybrid pipeline impleme
 
 ```mermaid
 flowchart TD
-Query["User Query"]
-Normalize["Normalize Query"]
-ScoreRegex["Score Weighted Regex Rules"]
-RegexHit{"Best Score > 0?"}
-LLMCheck["Gemini LLM Check (if API key set)"]
-LLMHit{"Valid LLM Intent?"}
-FuzzyFallback["Offline Typo Fallback (difflib)"]
-Assignment["Assignment"]
-Inventory["Inventory"]
-Continuity["Continuity"]
-Conflict["Conflict"]
-Alteration["Alteration"]
-Performer["Performer"]
-Unknown["Unknown"]
-
-Query --> Normalize
-Normalize --> ScoreRegex
-ScoreRegex --> RegexHit
-
-RegexHit -- Yes --> Assignment
-RegexHit -- Yes --> Inventory
-RegexHit -- Yes --> Continuity
-RegexHit -- Yes --> Conflict
-RegexHit -- Yes --> Alteration
-RegexHit -- Yes --> Performer
-
-RegexHit -- No --> LLMCheck
-LLMCheck --> LLMHit
-
-LLMHit -- "Domain Intent" --> Assignment
-LLMHit -- "Domain Intent" --> Inventory
-LLMHit -- "Domain Intent" --> Continuity
-LLMHit -- "Domain Intent" --> Conflict
-LLMHit -- "Domain Intent" --> Alteration
-LLMHit -- "Domain Intent" --> Performer
-LLMHit -- "unknown" --> Unknown
-LLMHit -- "Unavailable / Error" --> FuzzyFallback
-
-FuzzyFallback -- "Typo Match" --> Assignment
-FuzzyFallback -- "Typo Match" --> Inventory
-FuzzyFallback -- "Typo Match" --> Continuity
-FuzzyFallback -- "Typo Match" --> Conflict
-FuzzyFallback -- "Typo Match" --> Alteration
-FuzzyFallback -- "Typo Match" --> Performer
-FuzzyFallback -- "No Match" --> Unknown
+    Q["User query"] --> Nm["Normalize query"]
+    Nm --> S["Stage 1: weighted regex scoring"]
+    S --> H{"Best score > 0?"}
+    H -- Yes --> R["Return highest-scoring intent<br/>(fixed priority breaks ties)"]
+    H -- No --> L{"Gemini API key set?"}
+    L -- Yes --> C["Stage 2: Gemini classification<br/>(JSON enum response)"]
+    L -- No --> F
+    C --> V{"Result?"}
+    V -- "Domain intent" --> R2["Return LLM intent"]
+    V -- "unknown" --> U["Return unknown"]
+    V -- "Error or timeout" --> F["Stage 3: difflib typo fallback"]
+    F -- "Close match" --> R3["Return matched intent"]
+    F -- "No match" --> U
 ```
 
 ---
@@ -297,6 +296,26 @@ Please specify a performer name.
 
 ---
 
+## 11.1 Dialogue State Diagram
+
+```mermaid
+stateDiagram-v2
+    [*] --> Idle
+    Idle --> Classify: new query
+    Classify --> NeedsName: performer missing
+    Classify --> Ambiguous: several matches
+    Classify --> Answer: resolved
+    NeedsName --> Idle: ask for name
+    Ambiguous --> Idle: ask for full name
+    Answer --> AwaitingSceneDetails: assignment reply, pending action set
+    Answer --> Idle: other intents
+    AwaitingSceneDetails --> Idle: yes - list scenes
+    AwaitingSceneDetails --> Idle: no - acknowledge
+    AwaitingSceneDetails --> Classify: other text clears pending action
+```
+
+---
+
 # 12. Business Logic Layer
 
 The business layer is separated into independent modules.
@@ -332,48 +351,100 @@ SQLite acts as the centralized storage system.
 
 ```mermaid
 erDiagram
-ROLES ||--o{ PERFORMERS : assigns
-PERFORMERS ||--o{ ASSIGNMENTS : receives
-COSTUMES ||--o{ ASSIGNMENTS : assigned
-SCENES ||--o{ ASSIGNMENTS : contains
-COSTUMES ||--o{ ALTERATIONS : modified
+    PRODUCTIONS ||--o{ ROLES : has
+    PRODUCTIONS ||--o{ SCENES : contains
+    ROLES |o--o{ PERFORMERS : "played by"
+    PERFORMERS ||--o{ ASSIGNMENTS : receives
+    COSTUMES ||--o{ ASSIGNMENTS : "assigned in"
+    SCENES ||--o{ ASSIGNMENTS : "occurs in"
 
-ROLES {
-    int role_id
-    string role_name
-}
+    PRODUCTIONS {
+        int production_id PK
+        string title UK
+        string status
+    }
+    ROLES {
+        int role_id PK
+        int production_id FK
+        string role_name
+        string role_type
+    }
+    PERFORMERS {
+        int performer_id PK
+        string performer_name
+        int role_id FK
+        string availability_status
+    }
+    COSTUMES {
+        int costume_id PK
+        string asset_tag UK
+        string costume_name
+        string status
+        string storage_location
+    }
+    SCENES {
+        int scene_id PK
+        int production_id FK
+        int act_number
+        int scene_order
+        string scene_name
+    }
+    ASSIGNMENTS {
+        int assignment_id PK
+        int performer_id FK
+        int costume_id FK
+        int scene_id FK
+        string assignment_status
+    }
+```
 
-PERFORMERS {
-    int performer_id
-    string performer_name
-    int role_id
-    string size
-}
+Operational tables (alterations, inventory log, continuity reviews) and the keys they reference:
 
-COSTUMES {
-    int costume_id
-    string costume_name
-    string category
-    string status
-}
+```mermaid
+erDiagram
+    COSTUMES ||--o{ ALTERATIONS : "altered by"
+    PERFORMERS |o--o{ ALTERATIONS : "fitted for"
+    COSTUMES ||--o{ INVENTORY_LOG : "audited in"
+    PERFORMERS ||--o{ CONTINUITY_REVIEWS : reviewed
+    SCENES ||--o{ CONTINUITY_REVIEWS : reviewed
+    COSTUMES |o--o{ CONTINUITY_REVIEWS : expected
 
-SCENES {
-    int scene_id
-    string scene_name
-}
-
-ASSIGNMENTS {
-    int assignment_id
-    int performer_id
-    int costume_id
-    int scene_id
-}
-
-ALTERATIONS {
-    int alteration_id
-    int costume_id
-    string alteration_type
-}
+    ALTERATIONS {
+        int alteration_id PK
+        int costume_id FK
+        int performer_id FK
+        string tailor_name
+        string alteration_type
+        string status
+        float cost
+    }
+    INVENTORY_LOG {
+        int log_id PK
+        int costume_id FK
+        string action_type
+        string previous_status
+        string new_status
+        string performed_by
+    }
+    CONTINUITY_REVIEWS {
+        int review_id PK
+        int performer_id FK
+        int scene_id FK
+        int expected_costume_id FK
+        string review_status
+    }
+    COSTUMES {
+        int costume_id PK
+        string asset_tag UK
+    }
+    PERFORMERS {
+        int performer_id PK
+        string performer_name
+    }
+    SCENES {
+        int scene_id PK
+        string scene_name
+    }
 ```
 
 ---
@@ -404,6 +475,48 @@ Home --> Alterations
 Home --> Performers
 Home --> InventoryLog
 Home --> Analytics
+```
+
+---
+
+# 15A. Module Dependencies and Deployment
+
+## Module Dependencies
+
+```mermaid
+flowchart LR
+    app["app.py + pages"] --> dm["dialogue_manager"]
+    app --> ana["analytics"]
+    dm --> intent["intent"]
+    dm --> mem["memory"]
+    dm --> ent["entity_extractor"]
+    dm --> asg["assignment"]
+    dm --> inv["inventory"]
+    dm --> con["continuity"]
+    dm --> cfl["conflict"]
+    dm --> alt["alteration"]
+    asg --> db["database"]
+    inv --> db
+    con --> db
+    cfl --> db
+    alt --> db
+    ana --> db
+    alt --> log["logger"]
+    inv --> log
+    db --> sqlite[("wardrobe.db")]
+```
+
+## Deployment View
+
+```mermaid
+flowchart TB
+    B["Web browser<br/>(user machine)"] <-->|"HTTP + WebSocket"| S
+    subgraph Host["Application host (local)"]
+        S["Streamlit server :8501"] --> P["Python modules"]
+        P <--> F[("SQLite file wardrobe.db")]
+        P --> L["Log files (optional)"]
+    end
+    P -.->|"only if API key set"| G["Gemini API (optional)"]
 ```
 
 ---

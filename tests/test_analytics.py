@@ -52,12 +52,21 @@ def test_costume_status_df(test_db):
     }
 
 
-def test_costume_status_df_groups_null_status_as_unknown(test_db):
-
-    conn = sqlite3.connect(test_db)
-    conn.execute("UPDATE costumes SET status = NULL WHERE costume_id = 4")
+def test_costume_status_df_groups_null_status_as_unknown(tmp_path, monkeypatch):
+    # The current schema forbids NULL status, but databases created before that
+    # constraint may still contain it, so the query must cope with legacy data.
+    legacy = tmp_path / "legacy.db"
+    conn = sqlite3.connect(legacy)
+    conn.execute(
+        "CREATE TABLE costumes (costume_id INTEGER PRIMARY KEY, costume_name TEXT, status TEXT)"
+    )
+    conn.executemany(
+        "INSERT INTO costumes VALUES (?, ?, ?)",
+        [(1, "Royal Coat", "Available"), (2, "Plain Vest", None)],
+    )
     conn.commit()
     conn.close()
+    monkeypatch.setattr("modules.database.DB_PATH", str(legacy))
 
     df = analytics.costume_status_df()
 
@@ -136,6 +145,8 @@ def test_kpi_summary_values(test_db):
         "total_assignments": 3,
         "total_alterations": 4,
         "total_value": 375.0,
+        "active_conflicts": 0,
+        "attention_costumes": 2,
     }
 
 

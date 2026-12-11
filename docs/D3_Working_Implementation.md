@@ -129,6 +129,33 @@ CHAT --> USER
 
 ---
 
+## 5.1 Module Dependency Diagram
+
+```mermaid
+flowchart LR
+    app["app.py + pages"] --> dm["dialogue_manager"]
+    app --> ana["analytics"]
+    dm --> intent["intent"]
+    dm --> mem["memory"]
+    dm --> ent["entity_extractor"]
+    dm --> asg["assignment"]
+    dm --> inv["inventory"]
+    dm --> con["continuity"]
+    dm --> cfl["conflict"]
+    dm --> alt["alteration"]
+    asg --> db["database"]
+    inv --> db
+    con --> db
+    cfl --> db
+    alt --> db
+    ana --> db
+    alt --> log["logger"]
+    inv --> log
+    db --> sqlite[("wardrobe.db")]
+```
+
+---
+
 # 6. Intent Recognition Module
 
 File:
@@ -162,6 +189,60 @@ This module serves as the central conversation controller.
 
 ## Handling Performers
 When the user asks for a list of performers, the dialogue manager uses a localized database query inside `_handle_performer_query()` to avoid circular imports. It joins the `performers` table with the `roles` table to return a formatted list of names and roles to the user.
+
+---
+
+## 7.1 Dialogue Manager and Memory Classes
+
+```mermaid
+classDiagram
+    class ConversationMemory {
+        +last_actor
+        +last_costume
+        +last_scene
+        +last_intent
+        +last_assignments
+        +pending_action
+        +update_actor(actor)
+        +update_costume(costume)
+        +update_scene(scene)
+        +update_intent(intent)
+        +update_assignments(rows)
+        +set_pending_action(type, data)
+        +get_pending_action()
+        +clear_pending_action()
+    }
+    class DialogueManager {
+        +process_query(query, memory) str
+        -_handle_inventory_query(query) str
+        -_handle_performer_query() str
+    }
+    class IntentEngine {
+        +score_intents(query) dict
+        +classify_intent_with_llm(query) str
+        +detect_intent(query) str
+    }
+    DialogueManager --> ConversationMemory : reads and writes
+    DialogueManager --> IntentEngine : classifies with
+```
+
+## 7.2 Dialogue State
+
+```mermaid
+stateDiagram-v2
+    [*] --> Idle
+    Idle --> Classify: new query
+    Classify --> NeedsName: performer missing
+    Classify --> Ambiguous: several matches
+    Classify --> Answer: resolved
+    NeedsName --> Idle: ask for name
+    Ambiguous --> Idle: ask for full name
+    Answer --> AwaitingSceneDetails: assignment reply, pending action set
+    Answer --> Idle: other intents
+    AwaitingSceneDetails --> Idle: yes - list scenes
+    AwaitingSceneDetails --> Idle: no - acknowledge
+    AwaitingSceneDetails --> Classify: other text clears pending action
+```
 
 ---
 
@@ -202,6 +283,52 @@ The application includes dedicated pages for operational functions.
 | Performer Directory | ✅ |
 | Analytics Dashboard | ✅ |
 | Automated Tests | ✅ |
+
+---
+
+# 9.1 Working Application Screenshots
+
+Captured 10 Dec 2026 from the running Streamlit app (offline mode).
+
+### Home Dashboard
+
+![Home Dashboard](../screenshots/home.png)
+
+### Chat: multi-turn conversation
+
+![Chat: multi-turn conversation](../screenshots/chat_conversation.png)
+
+### Assignments
+
+![Assignments](../screenshots/assignment.png)
+
+### Inventory
+
+![Inventory](../screenshots/inventory.png)
+
+### Continuity
+
+![Continuity](../screenshots/continuity.png)
+
+### Conflicts
+
+![Conflicts](../screenshots/conflicts.png)
+
+### Alterations
+
+![Alterations](../screenshots/alteration.png)
+
+### Analytics
+
+![Analytics](../screenshots/analytics.png)
+
+### Performers
+
+![Performers](../screenshots/performers.png)
+
+### Inventory Log
+
+![Inventory Log](../screenshots/inventory_log.png)
 
 ---
 
