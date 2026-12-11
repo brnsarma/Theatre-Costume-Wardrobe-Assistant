@@ -23,14 +23,20 @@ def _build_test_database(path):
     conn = sqlite3.connect(path)
     conn.executescript(SCHEMA_FILE.read_text(encoding="utf-8"))
 
+    # The schema requires a parent production for scenes (NOT NULL foreign key)
+    conn.execute(
+        "INSERT INTO productions (production_id, title) VALUES (1, 'Test Production')"
+    )
+
+    # asset_tag is NOT NULL UNIQUE in the schema
     conn.executemany(
-        "INSERT INTO costumes (costume_id, costume_name, category, size, color,"
-        " status, storage_location, estimated_value) VALUES (?,?,?,?,?,?,?,?)",
+        "INSERT INTO costumes (costume_id, asset_tag, costume_name, category, size,"
+        " color, status, storage_location, estimated_value) VALUES (?,?,?,?,?,?,?,?,?)",
         [
-            (1, "Royal Coat", "Coat", "M", "Red", "Available", "Rack A", 100.0),
-            (2, "Blue Gown", "Gown", "S", "Blue", "Missing", "Rack B", 200.0),
-            (3, "Red Cape", "Cape", "L", "Red", "Repair", "Rack C", 50.0),
-            (4, "Plain Vest", "Vest", "M", "Grey", "Available", "Rack D", 25.0),
+            (1, "TST-0001", "Royal Coat", "Coat", "M", "Red", "Available", "Rack A", 100.0),
+            (2, "TST-0002", "Blue Gown", "Gown", "S", "Blue", "Missing", "Rack B", 200.0),
+            (3, "TST-0003", "Red Cape", "Cape", "L", "Red", "Repair", "Rack C", 50.0),
+            (4, "TST-0004", "Plain Vest", "Vest", "M", "Grey", "Available", "Rack D", 25.0),
         ],
     )
 
@@ -41,8 +47,13 @@ def _build_test_database(path):
     )
 
     conn.executemany(
-        "INSERT INTO scenes (scene_id, act_number, scene_name) VALUES (?,?,?)",
-        [(1, 1, "Opening"), (2, 1, "Ballroom"), (3, 2, "Finale")],
+        "INSERT INTO scenes (scene_id, production_id, act_number, scene_order,"
+        " scene_name, duration_minutes) VALUES (?,?,?,?,?,?)",
+        [
+            (1, 1, 1, 1, "Opening", 10),
+            (2, 1, 1, 2, "Ballroom", 15),
+            (3, 1, 2, 3, "Finale", 12),
+        ],
     )
 
     conn.executemany(

@@ -1,5 +1,6 @@
 import os
 import sqlite3
+from contextlib import contextmanager
 
 # Safely locate the database file regardless of where the script is run from
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -8,7 +9,34 @@ DB_PATH = os.path.join(BASE_DIR, "database", "wardrobe.db")
 
 def get_connection():
     """Returns a connection to the SQLite database."""
-    return sqlite3.connect(DB_PATH)
+    conn = sqlite3.connect(DB_PATH)
+    # SQLite leaves foreign keys off by default; the schema relies on them
+    conn.execute("PRAGMA foreign_keys = ON")
+    return conn
+
+
+@contextmanager
+def db_connection(commit=False):
+    """
+    Context manager that always closes the connection.
+
+    with db_connection() as conn:               # read-only usage
+        conn.execute(...)
+
+    with db_connection(commit=True) as conn:    # write usage: commits on
+        conn.execute("INSERT ...")              # success, rolls back on error
+    """
+    conn = get_connection()
+    try:
+        yield conn
+        if commit:
+            conn.commit()
+    except Exception:
+        if commit:
+            conn.rollback()
+        raise
+    finally:
+        conn.close()
 
 
 def table_exists(conn, table_name: str) -> bool:

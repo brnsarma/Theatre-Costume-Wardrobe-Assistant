@@ -1,13 +1,22 @@
 """
 Alteration module.
 
-Read and write access to costume alteration history.
+Read and write access to costume alteration history:
+
+- get_alterations()                 history rows for one costume (used by the chatbot)
+- get_alteration_history()          the same history as a list of dictionaries
+- get_costumes_with_alterations()   costume names that have at least one record
+- get_all_costume_names()           every costume name
+- get_alteration_summary()          totals, breakdown by type/tailor, latest date
+- get_tailor_workload()             number of alterations per tailor
+- get_alteration_details()          enriched records (asset tag, performer, status, cost)
+- add_alteration()                  validated insert of a new alteration record
 """
 
 import sqlite3
 from datetime import date, datetime
 
-from modules.database import get_connection, get_table_columns
+from modules.database import db_connection, get_connection, get_table_columns
 from modules.logger import get_logger
 
 logger = get_logger(__name__)
@@ -22,6 +31,8 @@ COMMON_ALTERATION_TYPES = [
     "Zipper Replacement",
     "Color Touch-up",
 ]
+
+ALTERATION_STATUSES = ("Requested", "In Progress", "Completed")
 
 MAX_TEXT_LENGTH = 200
 MAX_REMARKS_LENGTH = 500
@@ -38,142 +49,148 @@ def _clean(value):
     return str(value).strip()
 
 
-def get_alterations(costume: str) -> list[tuple[str, str, str, str]]:
-    """Return (alteration_date, tailor_name, alteration_type, remarks) for a costume."""
-    conn = get_connection()
+def get_alterations(costume):
+    """
+    Return the alteration history of a costume, newest first.
+
+    Each row is a tuple: (alteration_date, tailor_name, alteration_type, remarks).
+    The costume name is matched case-insensitively. An empty list is returned
+    when the costume is blank, unknown, or has no alterations.
+    """
+    costume = _clean(costume)
+
+    if not costume:
+        logger.warning("get_alterations called without a costume name")
+        return []
+
+    query = """
+        SELECT
+            a.alteration_date,
+            a.tailor_name,
+            a.alteration_type,
+            a.remarks
+        FROM alterations a
+        JOIN costumes c ON c.costume_id = a.costume_id
+        WHERE LOWER(c.costume_name) = LOWER(?)
+        ORDER BY a.alteration_date DESC, a.alteration_id DESC
+    """
+
     try:
-        return conn.execute(
-            """
-            SELECT
-                a.alteration_date,
-                a.tailor_name,
-                a.alteration_type,
-                a.remarks
-            FROM alterations AS a
-            JOIN costumes AS c ON c.costume_id = a.costume_id
-            WHERE c.costume_name = ? COLLATE NOCASE
-            ORDER BY a.alteration_date DESC, a.alteration_id DESC
-            """,
-            ((costume or "").strip(),),
-        ).fetchall()
-    finally:
-        conn.close()
+        with db_connection() as conn:
+            rows = conn.execute(query, (costume,)).fetchall()
+    except sqlite3.Error:
+        logger.exception("Failed to fetch alterations for '%s'", costume)
+        raise
+
+    logger.info("Fetched %d alteration(s) for '%s'", len(rows), costume)
+    return rows
 
 
-def get_alteration_history(costume: str) -> list[dict]:
-    """Return alteration history as a list of dictionaries."""
-    conn = get_connection()
+def get_alteration_history(costume):
+    """Same data as get_alterations(), as a list of dictionaries."""
+    keys = ("date", "tailor", "type", "remarks")
+    return [dict(zip(keys, row)) for row in get_alterations(costume)]
+
+
+def get_costumes_with_alterations():
+    """Return a sorted list of costume names that have alteration records."""
+    query = """
+        SELECT DISTINCT c.costume_name
+        FROM costumes c
+        JOIN alterations a ON a.costume_id = c.costume_id
+        ORDER BY c.costume_name
+    """
+
     try:
-        rows = conn.execute(
-            """
-            SELECT
-                a.alteration_id,
-                a.alteration_date,
-                a.tailor_name,
-                a.alteration_type,
-                a.remarks
-            FROM alterations AS a
-            JOIN costumes AS c ON c.costume_id = a.costume_id
-            WHERE c.costume_name = ? COLLATE NOCASE
-            ORDER BY a.alteration_date DESC, a.alteration_id DESC
-            """,
-            ((costume or "").strip(),),
-        ).fetchall()
-        return [
-            {
-                "alteration_id": row[0],
-                "alteration_date": row[1],
-                "tailor_name": row[2],
-                "alteration_type": row[3],
-                "remarks": row[4],
-            }
-            for row in rows
-        ]
-    finally:
-        conn.close()
+        with db_connection() as conn:
+            rows = conn.execute(query).fetchall()
+    except sqlite3.Error:
+        logger.exception("Failed to list costumes with alterations")
+        raise
+
+    names = [row[0] for row in rows]
+    logger.debug("%d costume(s) have alteration records", len(names))
+    return names
 
 
-def get_costumes_with_alterations() -> list[str]:
-    """Return a list of costume names that have at least one alteration record."""
-    conn = get_connection()
+def get_all_costume_names():
+    """Return every costume name (used for the 'add alteration' form)."""
     try:
-        rows = conn.execute(
-            """
-            SELECT DISTINCT c.costume_name
-            FROM costumes AS c
-            JOIN alterations AS a ON c.costume_id = a.costume_id
-            ORDER BY c.costume_name
-            """
-        ).fetchall()
-        return [row[0] for row in rows]
-    finally:
-        conn.close()
+        with db_connection() as conn:
+            rows = conn.execute(
+                "SELECT costume_name FROM costumes ORDER BY costume_name"
+            ).fetchall()
+    except sqlite3.Error:
+        logger.exception("Failed to list costume names")
+        raise
+
+    return [row[0] for row in rows]
 
 
-def get_all_costume_names() -> list[str]:
-    """Return a list of every costume name in the database."""
-    conn = get_connection()
-    try:
-        rows = conn.execute(
-            "SELECT costume_name FROM costumes ORDER BY costume_name"
-        ).fetchall()
-        return [row[0] for row in rows]
-    finally:
-        conn.close()
+def get_alteration_summary(costume=None):
+    """
+    Summarise alteration activity, for one costume or for the whole wardrobe.
 
-
-def get_alteration_summary() -> dict:
-    """Return summary stats: total alterations, breakdown by type and tailor, latest date."""
-    conn = get_connection()
-    try:
-        total = conn.execute("SELECT COUNT(*) FROM alterations").fetchone()[0]
-        
-        by_type = conn.execute(
-            """
-            SELECT alteration_type, COUNT(*) 
-            FROM alterations 
-            GROUP BY alteration_type 
-            ORDER BY COUNT(*) DESC
-            """
-        ).fetchall()
-        
-        by_tailor = conn.execute(
-            """
-            SELECT tailor_name, COUNT(*) 
-            FROM alterations 
-            GROUP BY tailor_name 
-            ORDER BY COUNT(*) DESC
-            """
-        ).fetchall()
-        
-        latest_date = conn.execute(
-            "SELECT MAX(alteration_date) FROM alterations"
-        ).fetchone()[0]
-
-        return {
-            "total": total,
-            "by_type": dict(by_type),
-            "by_tailor": dict(by_tailor),
-            "latest_date": latest_date,
+    Returns a dictionary:
+        {
+            "total": int,
+            "latest_date": str | None,
+            "by_type": {type: count, ...},      # most frequent first
+            "by_tailor": {tailor: count, ...},  # most active first
         }
-    finally:
-        conn.close()
+    """
+    costume = _clean(costume)
 
+    where = "WHERE LOWER(c.costume_name) = LOWER(?)" if costume else ""
+    params = (costume,) if costume else ()
 
-def get_tailor_workload() -> list[tuple[str, int]]:
-    """Return a list of (tailor_name, count) for all tailors."""
-    conn = get_connection()
+    base = f"""
+        FROM alterations a
+        JOIN costumes c ON c.costume_id = a.costume_id
+        {where}
+    """
+
     try:
-        return conn.execute(
-            """
-            SELECT tailor_name, COUNT(*) AS total
-            FROM alterations
-            GROUP BY tailor_name
-            ORDER BY total DESC
-            """
-        ).fetchall()
-    finally:
-        conn.close()
+        with db_connection() as conn:
+            total, latest = conn.execute(
+                f"SELECT COUNT(*), MAX(a.alteration_date) {base}", params
+            ).fetchone()
+
+            by_type = conn.execute(
+                f"""SELECT a.alteration_type, COUNT(*) AS n {base}
+                    GROUP BY a.alteration_type
+                    ORDER BY n DESC, a.alteration_type""",
+                params,
+            ).fetchall()
+
+            by_tailor = conn.execute(
+                f"""SELECT a.tailor_name, COUNT(*) AS n {base}
+                    GROUP BY a.tailor_name
+                    ORDER BY n DESC, a.tailor_name""",
+                params,
+            ).fetchall()
+    except sqlite3.Error:
+        logger.exception("Failed to build alteration summary")
+        raise
+
+    summary = {
+        "total": total,
+        "latest_date": latest,
+        "by_type": dict(by_type),
+        "by_tailor": dict(by_tailor),
+    }
+
+    logger.info(
+        "Alteration summary built (scope=%s, total=%d)",
+        costume or "all costumes",
+        total,
+    )
+    return summary
+
+
+def get_tailor_workload():
+    """Return [(tailor_name, alteration_count), ...], busiest tailor first."""
+    return list(get_alteration_summary()["by_tailor"].items())
 
 
 def get_alteration_details(costume: str | None = None) -> list[dict]:
@@ -253,39 +270,133 @@ def get_alteration_details(costume: str | None = None) -> list[dict]:
         conn.close()
 
 
+def _validate_date(value):
+    """Return a YYYY-MM-DD string; raise AlterationError if invalid or in the future."""
+    if value is None or _clean(value) == "":
+        return date.today().strftime(DATE_FORMAT)
+
+    if isinstance(value, datetime):
+        parsed = value.date()
+    elif isinstance(value, date):
+        parsed = value
+    else:
+        try:
+            parsed = datetime.strptime(_clean(value), DATE_FORMAT).date()
+        except ValueError:
+            raise AlterationError(
+                f"Invalid date '{value}'. Use the format YYYY-MM-DD."
+            ) from None
+
+    if parsed > date.today():
+        raise AlterationError("Alteration date cannot be in the future.")
+
+    return parsed.strftime(DATE_FORMAT)
+
+
 def add_alteration(
-    costume_id: int,
-    tailor_name: str,
-    alteration_type: str,
-    alteration_date: str,
-    performer_id: int | None = None,
-    status: str = "Completed",
-    cost: float = 0.0,
-    remarks: str = "",
-) -> int:
-    """Insert a new alteration record and return its alteration_id."""
-    conn = get_connection()
-    try:
-        cursor = conn.execute(
-            """
-            INSERT INTO alterations (
-                costume_id, performer_id, alteration_date,
-                tailor_name, alteration_type, status, cost, remarks
-            )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-            """,
-            (
-                costume_id,
-                performer_id,
-                alteration_date,
-                tailor_name.strip(),
-                alteration_type.strip(),
-                status,
-                float(cost),
-                remarks.strip(),
-            ),
+    costume=None,
+    tailor=None,
+    alteration_type=None,
+    remarks="",
+    alteration_date=None,
+    performer_id=None,
+    status="Completed",
+    cost=0.0,
+    *,
+    costume_id=None,
+    tailor_name=None,
+):
+    """
+    Record a new alteration for an existing costume.
+
+    Parameters
+    ----------
+    costume          Costume name (case-insensitive, must exist).
+    tailor           Name of the tailor who did the work.
+    costume_id       Alternative to ``costume``: look the costume up by id.
+    tailor_name      Alias for ``tailor`` (keyword form).
+    alteration_type  e.g. "Hem Repair".
+    remarks          Optional free-text notes.
+    alteration_date  'YYYY-MM-DD' string or date; defaults to today.
+    performer_id     Optional performer the work was fitted for.
+    status           'Requested', 'In Progress' or 'Completed' (default).
+    cost             Optional non-negative cost.
+
+    Returns the new alteration_id. Raises AlterationError on invalid input.
+    """
+    costume = _clean(costume)
+    tailor = _clean(tailor if tailor is not None else tailor_name)
+    alteration_type = _clean(alteration_type)
+    remarks = _clean(remarks)
+    label = costume or f"#{costume_id}"
+
+    if not costume and costume_id is None:
+        raise AlterationError("Costume name is required.")
+    if not tailor:
+        raise AlterationError("Tailor name is required.")
+    if not alteration_type:
+        raise AlterationError("Alteration type is required.")
+    if len(tailor) > MAX_TEXT_LENGTH or len(alteration_type) > MAX_TEXT_LENGTH:
+        raise AlterationError(
+            f"Tailor and type must be at most {MAX_TEXT_LENGTH} characters."
         )
-        conn.commit()
-        return int(cursor.lastrowid)
-    finally:
-        conn.close()
+    if len(remarks) > MAX_REMARKS_LENGTH:
+        raise AlterationError(
+            f"Remarks must be at most {MAX_REMARKS_LENGTH} characters."
+        )
+    if status not in ALTERATION_STATUSES:
+        raise AlterationError(
+            "Status must be one of: " + ", ".join(ALTERATION_STATUSES) + "."
+        )
+    try:
+        cost = float(cost)
+    except (TypeError, ValueError):
+        raise AlterationError("Cost must be a number.") from None
+    if cost < 0:
+        raise AlterationError("Cost cannot be negative.")
+
+    try:
+        when = _validate_date(alteration_date)
+    except AlterationError as exc:
+        logger.warning("Rejected alteration for '%s': %s", label, exc)
+        raise
+
+    try:
+        with db_connection(commit=True) as conn:
+            if costume_id is not None and not costume:
+                row = conn.execute(
+                    "SELECT costume_id FROM costumes WHERE costume_id = ?",
+                    (costume_id,),
+                ).fetchone()
+            else:
+                row = conn.execute(
+                    "SELECT costume_id FROM costumes WHERE LOWER(costume_name) = LOWER(?)",
+                    (costume,),
+                ).fetchone()
+
+            if row is None:
+                raise AlterationError(f"Costume '{label}' was not found.")
+
+            cursor = conn.execute(
+                """
+                INSERT INTO alterations
+                    (costume_id, performer_id, alteration_date, tailor_name,
+                     alteration_type, status, cost, remarks)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (row[0], performer_id, when, tailor, alteration_type,
+                 status, cost, remarks),
+            )
+            new_id = cursor.lastrowid
+    except AlterationError as exc:
+        logger.warning("Rejected alteration for '%s': %s", label, exc)
+        raise
+    except sqlite3.Error:
+        logger.exception("Failed to save alteration for '%s'", label)
+        raise
+
+    logger.info(
+        "Added alteration #%s: costume='%s', type='%s', tailor='%s', date=%s",
+        new_id, label, alteration_type, tailor, when,
+    )
+    return int(new_id)
